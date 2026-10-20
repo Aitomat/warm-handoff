@@ -1,3 +1,6 @@
+/Users/pro16/Code/warm-handoff/references/wave-execution.de.md
+Stand: 12.10.2026, 23:28
+
 # Autorisierte Arbeitswellen
 
 <!-- rule:WV-01 -->
@@ -60,7 +63,7 @@ dieses Skills erlaubten zwei Slots; ein Slot ersetzt sie.
   ein Tor, durch das jeder Arbeiter muss.
 - **Ein Abschlussbau zählt nur, wenn er die Tests erreicht hat.** Ein Lauf, der
   vor dem ersten Test abbricht (Werkzeug, Zwischenspeicher, Umgebung), ist kein
-  Abschlussbau und wird wiederholt; wer nach seinem Lauf noch etwas ändert, fährt
+  Abschlussbau und wird innerhalb der Versuchgrenze aus WV-17 wiederholt; wer nach seinem Lauf noch etwas ändert, fährt
   einen zweiten. Beide Läufe gehören in den Bericht. Die Regel spart Last; sie
   darf nie Belege unterdrücken.
 - **Ein Build je Themenverantwortlichem, ganz am Ende** — nicht je Arbeiter. Der
@@ -354,3 +357,39 @@ Ein Startskript, das viele Agenten startet, scheitert für alle gleichzeitig. In
 - `${NAME}` schreiben, sobald hinter einer Variable etwas anderes als ein Leerzeichen oder einfache ASCII-Satzzeichen folgt; immer vor Anführungszeichen, Umlauten oder anderem Nicht-ASCII-Text.
 - `set -u` in Startskripten behalten: Es macht den Fehler sofort sichtbar statt zu einem leeren Wert.
 - Vor der Welle das Startskript einmal mit einem trivialen Probeauftrag laufen lassen und prüfen, dass der Agent wirklich gerechnet hat (eine Logzeile mit seiner Antwort), nicht nur, dass der Warteprozess endete. „Beendet“ von einem Warter belegt nicht, dass der Arbeiter lief.
+
+<!-- rule:WV-17 -->
+## Drei Fehlschläge am selben Hindernis
+
+Nach drei gescheiterten Läufen desselben Schritts am selben Hindernis (Test, Fehler oder Abhängigkeit) den Schritt stoppen: kein vierter Versuch, auch nicht als umbenannter Befehl oder weitere blinde Variante. Vollständigen relevanten Fehler, Befehl, Exitstatus und geprüfte Revision im Bericht erhalten. Belege von Hypothesen trennen und deren Beleggrad nennen; den nächsten Messschritt angeben, der sie unterscheidet. Den betroffenen Auftrag als blockiert melden. Der Chef entscheidet nächste Aktion oder Modellwechsel innerhalb der bestehenden Autorisierung. Eine geänderte Ursache braucht neue Belege; eine Parameteränderung setzt den Zähler nicht zurück. Reguläres Warten auf eine belegte Sperre ist kein Fehlversuch. Pflichtprüfungen bleiben offen; die Versuchgrenze macht kein ungeprüftes Ergebnis fertig.
+
+<!-- rule:WV-18 -->
+## Tempo: vor der Optimierung messen
+
+Gesamtdauer von Anforderung bis abgenommener Änderung erfassen, soweit verfügbar Sperrwartezeit, Bau, Tests und Nacharbeit getrennt. Gemessene Zeitstempel/Dauern verwenden; Quelle, Einheiten, Stichprobenzahl, Cache-Zustand und Fehlversuche erhalten. Fehlende Messwerte bleiben unbekannt. Planungsschätzungen als Schätzungen kennzeichnen, nie in gemessene Einsparungen umdeuten.
+
+Den größten belegten Engpass nach erwartetem Gewinn, Aufwand und Risiko wählen. Gültige Belege und vorhandene Projekt-Runner wiederverwenden; kleinste vollständige Änderung ohne automatische Werkzeugergänzung. Dieselbe Aufgabe und Abnahme vorher/nachher vergleichen; bei Baumessungen kalt, warm, unverändert und repräsentative kleine Änderung unterscheiden. Relevante gezielte Prüfungen und alle Pflichtgates für Integration/Review ausführen. Spätere relevante Änderungen entwerten betroffene Belege. Sind sie grün und keine relevanten Befunde offen, zusätzliche Prüfungen beenden und nächsten gemessenen Engpass nennen. Die Regel erlaubt keine Bauten, Überwachung, Abhängigkeiten oder Veröffentlichung über den Auftrag hinaus.
+
+<!-- rule:WV-19 -->
+## Ketten fortführen: lauter Stopp und unabhängiger Start
+
+Bei autorisierter Kettenarbeit vor dem Start jeden Folgeauftrag und seine lokalen Abhängigkeiten speichern (zum Beispiel in einem `ketten-nach`-Manifest). Einen vom koordinierenden Workflow-Agenten unabhängig lebenden, vom Host unterstützten Kettenstarter verwenden; diese Lebensdauer im Trockenlauf/Probeauftrag prüfen. Ein toter Koordinator darf bereite Nachfolger nicht still liegen lassen. Unabhängige Ketten behalten ihre eigenen Gates; die betroffene Kette hält nicht die ganze Welle auf.
+
+- **Lauter Stopp.** Eine nachweislich tote oder angehaltene Kette schreibt `⛔ Kette tot` mit Uhrzeit, Run-ID, Kette/Auftrag, Versuch, Ursache und nächster Aktion ins Wellenlog. Unbekannter Prozesszustand wird als unbekannt gemeldet, nie als tot behandelt.
+- **Nachfolger prüfen.** Am natürlichen Statuskontrollpunkt einen abgenommenen Vorgänger ohne gestarteten Nachfolger seit mehr als 15 Minuten markieren. Aktuellen Bericht/Exit, Prozesszustand, lokale Abhängigkeiten, nötige Freigabe und Kapazität prüfen. Die Schwelle löst eine Untersuchung aus; sie beendet keinen Agenten und erlaubt keinen Neustart. Reguläres Lock-Warten ist keine tote Kette. Diese Ausnahme betrifft den Kettenfortgang, keine routinemäßigen Arbeiterfragen vor 25 Minuten (WV-03).
+- **Pfade im Trockenlauf.** Jeden angegebenen Arbeitsordner/Worktree und jede nötige Quelle auf tatsächliche Existenz, erwartete Basis/Branch und Zugriff prüfen. Ein fehlender Pfad lässt die Vorprüfung scheitern; keinen Ersatz-Worktree still anlegen oder ähnlich benannten Ordner nutzen.
+- **Vollständiger Brief.** Absolute Arbeits-/Lese-/Schreib-/Berichtspfade einschließlich fremder Repositories, nötige Werkzeuge und freigegebenen Zugangsweg, Hostrechte, Modell/Effort, Verbote und Abnahmegates mitgeben. Zugangsbedarf beschreiben, keine Anmeldedaten kopieren. Fehlenden Zugriff ausdrücklich offenhalten.
+
+Status und Abschlussbelege an Run + Auftrag + Versuch binden; alte Blockiert-/Fertigmarker entscheiden keinen neuen Versuch. Diese Regel erzeugt beim Laden keinen Scheduler, Monitor, Agenten oder Skripttausch. Bestehende autorisierte Kontrollpunkte nutzen; Aktivierung und Laufzeitabnahme bleiben beim Chef.
+
+## Gestaffelter Betrieb: 5–6 Agenten, Bau-Schlange, Kleine-Spur (Nutzer, 21.10.2026)
+
+> „Ja mit fünf bis sechs Agenten gleichzeitig arbeiten, aber … dass die nicht alle gleichzeitig bauen oder alle gleichzeitig anfangen, sondern eben so hintereinander und eben zwischendrin die kleineren Agenten, die andere Sachen machen“ (Nutzer, 21.10.2026)
+
+- **Grenze:** höchstens 5–6 Agenten gleichzeitig, davon höchstens 4 Bau-Agenten.
+- **Gestaffelt starten:** etwa alle 10 Minuten ein Start, nie alle auf einmal.
+- **Bau-Sperre als Schlange:** Bauten laufen nacheinander durch eine Sperre; der Nächste wartet, statt abzubrechen.
+- **Kleine-Spur:** daneben Agenten ohne Bau (Konzepte, Web, Recherche) für die Lücken.
+- **Im Vordergrund warten:** Ein Bau-Agent wartet im Vordergrund auf die Sperre und beendet seinen Zug nie im Wartezustand.
+- **Hänger-Diagnose:** Hilfsprozess bei 0 % CPU und Hauptthread schläft im Run-Loop (per `sample` prüfen) → Hilfsprozess beenden, dann weiter.
+- **Folgeaufträge stapeln:** Ein Folgeauftrag läuft im selben, schon gebauten Ordner auf dem Zweig seines Vorgängers.

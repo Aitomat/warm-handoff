@@ -1,3 +1,6 @@
+/Users/pro16/Code/warm-handoff/references/wave-execution.md
+Stand: 12.10.2026, 23:28
+
 # Authorized Work Waves
 
 <!-- rule:WV-01 -->
@@ -57,7 +60,7 @@ Earlier editions of this skill allowed two slots; one slot replaces them.
   the same time despite it. A script is a gate every worker passes through.
 - **A final build counts only when it reached the tests.** A run that aborts
   before the first test (tooling, cache, environment) is not a final build and is
-  repeated; whoever changes anything after their run does a second one. Both runs
+  repeated within the WV-17 retry limit; whoever changes anything after their run does a second one. Both runs
   go in the report. The rule saves load; it must never suppress evidence.
 - **One build per topic owner, at the very end** — not one per worker. The owner
   collects the worker results and builds once over the integrated state. Workers
@@ -335,3 +338,39 @@ A launcher that starts many agents fails for all of them at once. In one wave a 
 - Write `${NAME}` whenever any character other than a space or plain ASCII punctuation follows a variable; always before quotes, umlauts or other non-ASCII text.
 - Keep `set -u` in launchers: it turns the mistake into an immediate error instead of an empty value.
 - Before the wave, run the launcher once with a trivial probe packet and check that the agent really computed (a log line with its answer), not only that the waiting process ended. "Finished" from a waiter is not proof that the worker ran.
+
+<!-- rule:WV-17 -->
+## Three failures at the same obstacle
+
+After three failed runs of the same step with the same obstacle (test, error or dependency), stop that step: no fourth attempt, including a renamed command or another blind variant. Preserve the full relevant error, command, exit status and candidate revision in the report. Separate evidence from hypotheses and label their confidence; name the next measurement that would distinguish them. Report the affected assignment as blocked. The lead decides the next action or model change within existing authorization. A changed cause needs new evidence; changing a parameter does not reset the counter. Waiting normally for a held lock is not a failed run. Required checks remain pending; the retry limit never makes an unverified result complete.
+
+<!-- rule:WV-18 -->
+## Tempo: measure before optimizing
+
+Record total time from requirement to accepted change and, where available, lock wait, build, tests and rework separately. Use measured timestamps/durations; retain source, units, sample size, cache state and failed attempts. Missing measurements stay unknown. Planning estimates are labeled estimates and never become measured savings.
+
+Choose the largest proven bottleneck by expected gain, effort and risk. Reuse valid evidence and existing project runners; make the smallest complete change without adding tools by default. Compare the same task and acceptance before/after; distinguish cold, warm, unchanged and representative-change builds when measuring builds. Run the relevant targeted checks and all mandatory integration/review gates. Later relevant changes invalidate affected evidence. Once those pass and no relevant finding remains, end extra checks and report the next measured bottleneck. This rule grants no builds, monitoring, dependencies or publication beyond the assignment.
+
+<!-- rule:WV-19 -->
+## Chain continuity: visible stops and independent starts
+
+For authorized chained work, persist every successor and its local dependencies before launch (for example, in a `ketten-nach` manifest). Use a host-supported chain starter whose lifetime is independent of the coordinating workflow agent; verify that lifetime in the dry-run/probe. A dead coordinator must not silently strand ready successors. Unrelated chains keep their own gates; an affected chain does not stop the whole wave.
+
+- **Visible stop.** A confirmed dead or stopped chain writes `⛔ Kette tot` with time, run ID, chain/job, attempt, cause and next action into the wave log. Unknown process state is reported as unknown, never treated as dead.
+- **Successor check.** At a natural status checkpoint, flag an accepted predecessor with no started successor for more than 15 minutes. Check current report/exit, process state, local dependencies, required approval and capacity. The threshold prompts investigation; it neither kills an agent nor grants a restart. Normal lock waiting is not a dead chain. This exception concerns chain continuity, not routine worker pings before 25 minutes (WV-03).
+- **Dry-run paths.** Check that every declared working directory/worktree and required source actually exists, with the expected base/branch and access. A missing path fails preflight; do not silently create a replacement worktree or use a similarly named directory.
+- **Complete brief.** Include absolute working/read/write/report paths, including foreign repositories, required tools and approved access route, host permissions, model/effort, prohibitions and acceptance gates. Describe access requirements without copying credentials. Missing access stays explicit.
+
+Scope status and completion evidence to run + job + attempt; old blocked/finished markers cannot decide a new attempt. Loading this rule creates no scheduler, monitor, agent or script replacement. Use existing authorized checkpoints; activation and runtime acceptance remain the lead's responsibility.
+
+## Staggered operation: 5–6 agents, build queue, small-task lane (user, 2026-10-21)
+
+> "work with five to six agents at the same time, but not all building or starting at once — one after another, with smaller agents doing other things in between" (user, 2026-10-21, translated)
+
+- **Cap:** at most 5–6 agents at once, of which at most 4 are build agents.
+- **Stagger starts:** roughly one start every 10 minutes, never all at once.
+- **Build lock as a queue:** builds pass one lock in arrival order; the next waits instead of failing.
+- **Small-task lane:** alongside, agents without builds (concepts, web, research) fill the gaps.
+- **Foreground waiting:** a build agent waits for the lock in the foreground and never ends its turn while waiting.
+- **Hang diagnosis:** helper process at 0 % CPU and the main thread asleep in the run loop (check with `sample`) → terminate the helper process, then continue.
+- **Stack follow-ups:** a follow-up task runs in the same already-built folder on top of its predecessor's branch.
