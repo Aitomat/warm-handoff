@@ -21,6 +21,16 @@ When the user excludes a model, do not use it for any task, including as a subag
 
 Default lineup (user decision 2026-09-27; replace it in project instructions if yours differs): lead and guardians run Claude Opus 5.5 at medium effort. Escalate hard items to Opus at high effort or to Codex GPT-6 Astra at medium effort. Fable only when the user names it for the task. The Agent tool inherits the main session's effort, so a real level needs its own launch: `claude -p --model opus --effort high` (or `medium`).
 
+<!-- rule:MR-05 -->
+## Usage-window guard for second-provider agents
+
+Accounts with a usage window (for example a Codex 5-hour window) can run dry mid-wave; an agent on an exhausted account then idles for hours while the lead believes it is working. Therefore:
+
+- Before every launch on such an account, read the current usage. From about 85 % start no new run there: give the task to another model or wait for the reset.
+- The launch script enforces this itself instead of relying on memory. Example: a project build launcher calls `scripts/codex-limit.sh --kurz` first and, above the threshold, exits with code 4 and writes one line to the wave log.
+- At every status report or wake-up, check running runs for stalls: modification time of their log and output, plus limit or capacity messages in them. A run stuck on quota is replaced, not waited for.
+- State the usage-window level per provider in the handoff's token overview.
+
 <!-- rule:MR-03 -->
 ## Current verified notes
 

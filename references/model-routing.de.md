@@ -21,6 +21,16 @@ Schließt der Nutzer ein Modell aus, wird es für keine Aufgabe eingesetzt, auch
 
 Standardbesetzung (Nutzerentscheidung 27.09.2026; in den Projektanweisungen ersetzen, wenn deine abweicht): Chef und Wächter laufen auf Claude Opus 5.5 mit Effort medium. Schwieriges eskaliert zu Opus mit Effort high oder zu Codex GPT-6 Astra mit Effort medium. Fable nur, wenn der Nutzer es für die Aufgabe nennt. Das Agent-Werkzeug übernimmt den Effort der Hauptsitzung; eine echte Stufe braucht deshalb einen eigenen Start: `claude -p --model opus --effort high` (oder `medium`).
 
+<!-- rule:MR-05 -->
+## Kontingent-Wache für Agenten bei Zweit-Anbietern
+
+Konten mit Nutzungsfenster (zum Beispiel das 5-Stunden-Fenster von Codex) können mitten in der Welle leerlaufen; ein Agent auf einem erschöpften Konto steht dann stundenlang still, während der Chef ihn für tätig hält. Deshalb:
+
+- Vor jedem Start auf einem solchen Konto den aktuellen Verbrauch lesen. Ab etwa 85 % dort keinen neuen Lauf starten: die Aufgabe einem anderen Modell geben oder bis zum Reset warten.
+- Das Startskript sperrt selbst, statt sich aufs Gedächtnis zu verlassen. Beispiel: ein Bau-Startskript im Projekt ruft zuerst `scripts/codex-limit.sh --kurz` auf und endet oberhalb der Schwelle mit Exit-Code 4 und einer Zeile im Wellenlog.
+- Bei jedem Lagebericht und jedem Aufwachen laufende Läufe auf Stillstand prüfen: Änderungszeit von Log und Ausgabe sowie Limit- oder Kapazitätsmeldungen darin. Ein Lauf, der am Kontingent hängt, wird ersetzt, nicht abgewartet.
+- Den Stand der Nutzungsfenster je Anbieter in der Token-Übersicht des Handoffs nennen.
+
 <!-- rule:MR-03 -->
 ## Aktuell geprüfte Hinweise
 
