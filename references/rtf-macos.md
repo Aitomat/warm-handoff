@@ -109,6 +109,15 @@ alone. And only close what holds no unsaved input: for the Zwischenrufe file and
 the handoff, read what is saved and otherwise leave them open. Applies to every
 document whose path you name in a reply.
 
+### Keep windows after a restart (Yasin 2026-12-01)
+
+After a reboot TextEdit only brings back the open handoffs and interjection files
+if macOS is told to keep windows. **Once, by the user:** System Settings →
+Desktop & Dock → section "Windows" → switch **"Close windows when quitting an
+app" off**. Without it everything is closed after a restart and the tab group
+has to be rebuilt by hand. Leave "Ask to keep changes when closing documents" off
+too, as in the same section.
+
 <!-- rule:RT-07 -->
 ## Interjections use the Markdown inbox
 

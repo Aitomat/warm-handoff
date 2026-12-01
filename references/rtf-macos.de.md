@@ -111,6 +111,16 @@ der Zwischenrufe-Datei und beim Handoff erst lesen, was gespeichert ist, und sie
 sonst offen lassen. Gilt für jedes Dokument, dessen Pfad in einer Antwort
 genannt wird.
 
+### Fenster nach einem Neustart behalten (Yasin 01.12.2026)
+
+Nach einem Neustart stellt TextEdit die offenen Handoffs und Zwischenrufe-Dateien
+nur wieder her, wenn macOS die Fenster behalten soll. **Einmal vom Nutzer:**
+Systemeinstellungen → Schreibtisch & Dock → Abschnitt „Fenster“ → **„Fenster beim
+Beenden einer App schließen“ ausschalten**. Sonst ist nach dem Neustart alles zu,
+und die Tabinsel muss von Hand neu aufgebaut werden. „Fragen, ob Änderungen beim
+Schließen von Dokumenten beibehalten werden sollen“ steht im selben Abschnitt
+ebenfalls auf aus.
+
 <!-- rule:RT-07 -->
 ## Zwischenrufe sind der Markdown-Eingang
 

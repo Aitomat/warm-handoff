@@ -66,6 +66,8 @@ Wähle genau ein Paket aus `docs/language-matrix.json`. Kopiere dessen `entry` a
 | `full-en` | `variants/full/SKILL.md` | `warm-handoff-full` | `$warm-handoff-full` | `/warm-handoff-full` |
 | `full-de` | `variants/full-de/SKILL.md` | `warm-handoff-full-de` | `$warm-handoff-full-de` | `/warm-handoff-full-de` |
 
+Schalte vor längeren Sitzungen in den Systemeinstellungen → Schreibtisch & Dock → Fenster „Fenster beim Beenden einer App schließen“ aus, damit TextEdit offene Handoffs und Tabs nach einem Neustart wiederherstellt (Details: `references/rtf-macos.de.md`).
+
 Kopiere nicht das gesamte Repository. Historische Belege, persönliche Helfer, Reviewartefakte, Tests und Dateien wie `docs/.sol-err`, `scripts/codex-limit.sh` oder `scripts/skills-uebersicht.sh` gehören nicht in ein aktives Paket. Das Paketmanifest enthält nur den gewählten Einstieg, dessen revisionsgleiche lokale Referenzen, die Renderer-, Prüf- und Antwortskripte und die passende Projektvereinbarung. Die Installation ändert keine globalen Einstellungen oder Projektanweisungsdateien.
 
 RTF-Unterstützung ist optional und nur für macOS. Sie benötigt Bash, Python 3 und `textutil`:
