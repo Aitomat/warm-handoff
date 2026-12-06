@@ -300,6 +300,35 @@ Der Eingang folgt derselben Uhr wie die Welle: Zwischen Handoff und Wellenstart
 ist das Handoff der einzige Eingang; die Zwischenrufe-Datei als `.md` entsteht mit dem
 Wellenstart und ist bis zum nächsten Handoff der einzige Eingang.
 
+<!-- rule:WV-20 -->
+## Überlappende Wellen: Handoff vor der Vollsuite, Rechner nie leer (Nutzer, 06.12.2026)
+
+Sobald alle Themen gemergt sind und nur noch Vollsuite, Sichtprüfung und Bundle
+fehlen, wartet der Chef nicht darauf. Die Reihenfolge:
+
+1. **Handoff zuerst.** Das Handoff mit allen Fragen an den Nutzer entsteht, während
+   die Vollsuite läuft. Vollsuite, Sichtprüfung und Bundle stehen darin unter
+   „Laufend und offen“. Nach dem Bundle kommt nur ein kurzer Nachtrag dazu, etwa
+   Version, Tausch und Testpunkte.
+2. **Nächste Welle sofort.** Gleich danach startet die nächste Welle mit den Themen,
+   die nicht von den Antworten des Nutzers abhängen. Damit beginnt auch die neue
+   Zwischenrufe-Datei. Themen, die auf Antworten warten, werden nachgeschoben,
+   sobald die Antworten da sind.
+3. **Keine Bauten im Merge-Ordner, solange die Vollsuite läuft.** Die neue Welle
+   arbeitet in eigenen Worktrees und testet auf den anderen Rechnern. Gemergt wird
+   erst nach Vollsuite und Bundle.
+
+Wörtlich (20:30): „aktuell stehen die beiden MacBook eher still und das muss ja
+eigentlich nicht sein, wenn du jetzt schon die nächste Welle eigentlich klar
+hättest“.
+
+**Arbeitsordner sofort aufräumen.** Ist ein Auftrag gemergt und sein Ordner sicher
+nicht mehr nötig, kommt er sofort in den Löschbar-Ordner des jeweiligen Rechners.
+Das gilt für den Worktree auf dem Bau-Rechner und für die Testkopien auf den
+Testrechnern. Bei Fernzugriff werden absolute Pfade verwendet. Ein Ordner, der
+später noch gebraucht wird, bleibt liegen. Grund: Der Nutzer leert Löschbar und
+den Papierkorb, wenn die Rechner gerade ruhig sind.
+
 <!-- rule:WV-13 -->
 ## Zwischenrufe in der Welle: Fragen zuerst, Nachtrag, Kleine-Aufgaben-Spur (Nutzer, 08.10.2026)
 

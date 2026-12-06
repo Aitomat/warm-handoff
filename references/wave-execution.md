@@ -281,6 +281,19 @@ The inbox follows the same clock as the wave: between handoff and wave start the
 handoff is the only inbox; the interjections file is created and opened as `.md` at wave start and is
 the only inbox until the next handoff.
 
+<!-- rule:WV-20 -->
+## Overlapping waves: handoff before the full suite, hosts never idle (user, 2026-12-06)
+
+As soon as every topic is merged and only the full suite, visual check, and build remain, the lead does not wait for them. The order is:
+
+1. **Write the handoff first.** Write the handoff with all user questions while the full suite runs. List the full suite, visual check, and build under "Running and pending". After the build, add only a short addendum: version, install, and test items.
+2. **Start the next wave at once.** Right after the handoff, start the next wave with the topics that do not depend on the user's answers, and create its new interjections file. Add the dependent topics once the answers arrive.
+3. **Keep the merge folder free while the full suite runs.** The new wave works in its own worktrees and tests on the other hosts. Merge only after the full suite and the build.
+
+In the user's words (20:30): the test laptops "eher still" (mostly idle) "das muss ja eigentlich nicht sein" (that need not be).
+
+**Clean up worker folders immediately.** Once a topic is merged and its folder is certainly no longer needed, move the folder to that host's Löschbar folder right away. This applies to the worktree on the build host and to the test copies on the test hosts. Use absolute paths over remote shells. Keep any folder that will be needed later. Reason: the user empties Löschbar and the trash while the hosts are quiet.
+
 <!-- rule:WV-13 -->
 ## Interjections during a wave: questions first, addenda, small-task lane (user, 2026-10-08)
 
