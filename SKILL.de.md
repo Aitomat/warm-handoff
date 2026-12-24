@@ -51,7 +51,7 @@ Schreibe eine neue Markdown-Quelle und auf Wunsch unter macOS einen neuen editie
 
 Lege ein neues Handoff direkt im Archivordner des Projekts an und verschiebe es danach nie — jedes Verschieben bricht einen Pfad, unter dem es schon verlinkt war. RTFs bleiben dort dauerhaft (HF-10). Änderst du ein Dokument, das der Nutzer offen haben könnte, schließe und öffne es für ihn — nur ohne ungespeicherte Eingaben.
 
-Bis zum Wellenstart ist der Handoff-Fuß der einzige Eingang. Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Antworten in dieselbe Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen. Nach HF-07.
+Bis zum Wellenstart ist der Handoff-Fuß der einzige Eingang. Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -g -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Antworten in dieselbe Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen. Nach HF-07.
 
 <!-- rule:WH-05 -->
 ## 5. Optionale Hilfen bewusst einsetzen

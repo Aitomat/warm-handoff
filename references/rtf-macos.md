@@ -101,13 +101,30 @@ reopen it **after**:
 
 ```sh
 osascript -e 'tell application "TextEdit" to close (every document whose path contains "<filename>")'
-open -a TextEdit "<full path>"
+open -g -a TextEdit "<full path>"
 ```
 
 Close only your own document, never "every document" — leave other open files
 alone. And only close what holds no unsaved input: for the Zwischenrufe file and
 the handoff, read what is saved and otherwise leave them open. Applies to every
 document whose path you name in a reply.
+
+### Open into the tab group, not onto the current desktop (user rule, 2026-10-14)
+
+When the user keeps handoffs and interjection files as one tab group on a
+dedicated desktop, a newly opened document must not pop up as a separate window
+on the working desktop. macOS handles this, not the agent:
+
+1. **Once, by the user:** Dock → right-click TextEdit → Options →
+   "Assign To: This Desktop" — on the desktop that holds the tab group.
+2. System Settings → Desktop & Dock → "Prefer tabs when opening documents:
+   Always" (`defaults read -g AppleWindowTabbingMode` → `always`).
+3. **The agent always opens in the background:** `open -g -a TextEdit "<full path>"` —
+   `-g` does not activate TextEdit, the user stays on their desktop, and the
+   document lands as a new tab in the group.
+
+Never `open` without `-g` and never send `activate` to TextEdit — both bring the
+window forward or switch desktops.
 
 ### Keep windows after a restart (Yasin 2026-12-01)
 
@@ -121,6 +138,6 @@ too, as in the same section.
 <!-- rule:RT-07 -->
 ## Interjections use the Markdown inbox
 
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
+At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
 
 Use `scripts/zwischenrufe-antwort.sh` for safe appending. It checks the exact document path, refuses RTF and unknown editor state, and never saves user input. Only with a confirmed saved state, close that document without saving, append, and reopen it.

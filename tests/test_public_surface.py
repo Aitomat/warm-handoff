@@ -54,7 +54,8 @@ class PublicSurfaceTests(unittest.TestCase):
         forbidden = {"docs/.sol-err", "scripts/codex-limit.sh", "scripts/skills-uebersicht.sh"}
         safe_scripts = {"scripts/handoff-rtf.sh", "scripts/render_rtf.py", "scripts/handoff_common.py",
                         "scripts/handoff-pruefen.py", "scripts/sammlung-pruefen.sh",
-                        "scripts/sammlung_pruefen.py", "scripts/zwischenrufe-antwort.sh"}
+                        "scripts/sammlung_pruefen.py", "scripts/zwischenrufe-antwort.sh",
+                        "scripts/statusline-kosten.py"}
         for package_id, package in MATRIX["packages"].items():
             resources = package["resources"]
             self.assertFalse(forbidden.intersection(resources), package_id)

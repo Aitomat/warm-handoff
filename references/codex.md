@@ -49,3 +49,10 @@ A Codex lead session tends to skip these. Each one is a gate, not advice; a hand
 - [ ] Read the predecessor unfiltered, first line to last — no truncation, no grep for answer markers only.
 - [ ] Bundle at wave end: build, install, commit and push within the authorization, write and open the handoff in one pass; outstanding reports go under "Running and pending".
 - [ ] RTF only through `scripts/handoff-rtf.sh`.
+
+<!-- rule:CDX-06 -->
+## Chained-run preflight
+
+For chains, apply [WV-19](wave-execution.md). Put every required foreign repository and writable directory in the brief AND the actual host file grants; a path named in a prompt is not a permission. Check directories, declared base/branch, tools and access in a read-only dry-run under the worker's real permissions. Record unavailable checks explicitly.
+
+Verify that the chain starter survives loss of the workflow coordinator using a permitted probe; no worker start follows from loading this adapter. Use current run/job/attempt evidence for `⛔ Kette tot` and the >15-minute successor check. If process inspection is unavailable, retain unknown state and escalate to the lead; never infer death, duplicate a writer, or restart solely from elapsed time. Preserve existing scripts while they are running; deliver candidates and let the authorized lead accept and activate them.

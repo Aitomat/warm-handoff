@@ -38,6 +38,7 @@
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
         "scripts/zwischenrufe-antwort.sh",
+        "scripts/statusline-kosten.py",
         "templates/AGENTS-warm-handoff.md"
       ]
     },
@@ -59,6 +60,7 @@
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
         "scripts/zwischenrufe-antwort.sh",
+        "scripts/statusline-kosten.py",
         "templates/AGENTS-warm-handoff.de.md"
       ]
     },
@@ -80,6 +82,7 @@
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
         "scripts/zwischenrufe-antwort.sh",
+        "scripts/statusline-kosten.py",
         "templates/AGENTS-warm-handoff.md"
       ]
     },
@@ -101,6 +104,7 @@
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
         "scripts/zwischenrufe-antwort.sh",
+        "scripts/statusline-kosten.py",
         "templates/AGENTS-warm-handoff.de.md"
       ]
     }

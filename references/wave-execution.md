@@ -1,6 +1,3 @@
-/Users/pro16/Code/warm-handoff/references/wave-execution.md
-Stand: 12.10.2026, 23:28
-
 # Authorized Work Waves
 
 <!-- rule:WV-01 -->

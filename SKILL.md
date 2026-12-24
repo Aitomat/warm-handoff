@@ -34,15 +34,13 @@ Three stop rules when you write a handoff:
 <!-- rule:WH-03 -->
 ## 3. Work inside authorization
 
-Worker briefs keep user rules binding; a lead never silently disables them. Record conflicts with host permissions. One project-wide wave number sequence across hosts; reserve the next free number in the saved plan (WV-01).
+Honor user rules; record host conflicts. Reserve a project-wide wave number (WV-01). Finish authorized work; give workers exclusive paths and acceptance criteria in host limits. Optional guardians; serialize shared resources. Answer questions promptly (chat/inbox); late input as addendum/follow-up; keep a small-task lane (WV-13).
 
-Continue until the authorized outcome is complete; split work only when host and assignment allow. During a wave, answer new user questions you can answer at once (chat plus interjections file), file late interjections as addendum or follow-up, and keep one slot as a small-task lane (WV-13). Give each worker exclusive paths and acceptance criteria; never exceed actual concurrency. Guardians are optional, not a default layer. Serialize shared resources.
+One foreground build, locked by project test script. Smoke-test before workers; final builds reach tests. Changes invalidate affected checks. Fresh capacity gates workers (WV-14); required blind reviews gate completion (WV-15). After three failures at the same obstacle, stop: no fourth attempt. Mark blocked: evidence, graded hypotheses, next measurement. Lead decides next action (WV-17).
+### Tempo
+Measure time to accepted change: lock wait, build, tests, rework. Missing values are unknown. Fix the largest proven bottleneck with the smallest complete change. Compare like tasks and acceptance before/after; end extra checks when acceptance and mandatory checks pass without relevant findings (WV-18).
 
-One build at a time, locked by the project test script, in the foreground; smoke-build before the first worker. A final build counts only after reaching tests; rerun after later changes.
-
-Checklists, lock snippet, briefs: [wave execution](references/wave-execution.md). Models and platform facts: [model routing](references/model-routing.md), [evidence scope](references/evidence-scope.md).
-
-Add workers singly on fresh memory, swap and load readings (WV-14); blind review precedes completion claims (WV-15).
+Details: [wave execution](references/wave-execution.md), [model routing](references/model-routing.md), [evidence scope](references/evidence-scope.md).
 
 <!-- rule:WH-04 -->
 ## 4. Preserve document safety
@@ -51,7 +49,7 @@ Write a new Markdown source and, on macOS when requested, a new editable RTF twi
 
 Create a new handoff directly in the project's archive folder and never move it — a move breaks paths it was linked under. RTFs stay there for good (HF-10). After changing a document the user may have open, close and reopen it — only if no unsaved input.
 
-Until wave start the handoff footer is the only inbox. At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it stays the only inbox until the next handoff. Append replies there with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append. Follow HF-07.
+Until wave start the handoff footer is the only inbox. At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it stays the only inbox until the next handoff. Append replies there with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append. Follow HF-07.
 
 <!-- rule:WH-05 -->
 ## 5. Use optional helpers deliberately

@@ -102,7 +102,7 @@ sein könnte, schließt sie darum **zuerst** und öffnet sie **danach** neu:
 
 ```sh
 osascript -e 'tell application "TextEdit" to close (every document whose path contains "<dateiname>")'
-open -a TextEdit "<voller pfad>"
+open -g -a TextEdit "<voller pfad>"
 ```
 
 Nur das eigene Dokument schließen, nie „alle Dokumente" — fremde offene Dateien
@@ -110,6 +110,23 @@ bleiben in Ruhe. Und nur schließen, was keine ungesicherten Eingaben enthält: 
 der Zwischenrufe-Datei und beim Handoff erst lesen, was gespeichert ist, und sie
 sonst offen lassen. Gilt für jedes Dokument, dessen Pfad in einer Antwort
 genannt wird.
+
+### In der Tabinsel öffnen statt auf dem aktuellen Schreibtisch (Nutzerregel, 14.10.2026)
+
+Wer seine Handoffs und Zwischenrufe als Tab-Sammlung auf einem eigenen
+Schreibtisch hält, will nicht, dass ein neu geöffnetes Dokument als einzelnes
+Fenster auf dem Arbeits-Schreibtisch auftaucht. Das regelt macOS, nicht der Agent:
+
+1. **Einmal vom Nutzer:** Dock → Rechtsklick auf TextEdit → Optionen →
+   „Zuordnen zu: Dieser Schreibtisch“ — auf dem Schreibtisch mit der Tabinsel.
+2. Systemeinstellungen → Schreibtisch & Dock → „Tabs beim Öffnen von Dokumenten
+   bevorzugen: Immer“ (`defaults read -g AppleWindowTabbingMode` → `always`).
+3. **Agent öffnet immer im Hintergrund:** `open -g -a TextEdit "<voller pfad>"` —
+   `-g` aktiviert TextEdit nicht, der Nutzer bleibt auf seinem Schreibtisch, das
+   Dokument landet als neuer Tab in der Tabinsel.
+
+Nie `open` ohne `-g` und nie `activate` an TextEdit senden — beides holt das
+Fenster nach vorn oder wechselt den Schreibtisch.
 
 ### Fenster nach einem Neustart behalten (Yasin 01.12.2026)
 

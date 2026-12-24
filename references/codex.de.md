@@ -49,3 +49,10 @@ Eine Codex-Chefsitzung überspringt genau diese Punkte gern. Jeder ist eine Schr
 - [ ] Den Vorgänger ungefiltert lesen, erste bis letzte Zeile — nichts abschneiden, nicht nur nach Antwortmarkern greppen.
 - [ ] Bündel am Wellenende: bauen, installieren, im Rahmen der Freigabe committen und pushen, Handoff schreiben und öffnen — in einem Durchgang; ausstehende Berichte kommen unter „Laufend und ausstehend".
 - [ ] RTF nur über `scripts/handoff-rtf.sh`.
+
+<!-- rule:CDX-06 -->
+## Vorprüfung verketteter Läufe
+
+Für Ketten gilt [WV-19](wave-execution.de.md). Jedes nötige fremde Repository und Schreibverzeichnis gehört in den Brief UND in die tatsächlichen Dateifreigaben des Hosts; ein Pfad im Prompt ist keine Berechtigung. Ordner, angegebene Basis/Branch, Werkzeuge und Zugriff in einem lesenden Trockenlauf unter den echten Arbeiterrechten prüfen. Nicht verfügbare Prüfungen ausdrücklich nennen.
+
+Mit einer erlaubten Probe prüfen, dass der Kettenstarter den Ausfall des Workflow-Koordinators überlebt; das Laden dieses Adapters startet keinen Arbeiter. Für `⛔ Kette tot` und den >15-Minuten-Nachfolgercheck aktuelle Belege nach Run/Auftrag/Versuch nutzen. Ist die Prozessprüfung nicht verfügbar, den Zustand unbekannt lassen und an den Chef geben; nie Tod ableiten, einen Schreiber duplizieren oder nur wegen verstrichener Zeit neu starten. Laufende Skripte erhalten; Kandidaten liefern und vom autorisierten Chef abnehmen und aktivieren lassen.
