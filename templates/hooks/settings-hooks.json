@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.claude/skills/warm-handoff/templates/hooks/zwischenrufe-hook.py\" prompt",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$HOME/.claude/skills/warm-handoff/templates/hooks/zwischenrufe-hook.py\" stop",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

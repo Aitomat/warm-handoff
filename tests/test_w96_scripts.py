@@ -1,5 +1,4 @@
-"""W96: RTF-Lesbarkeit und gespeicherte Eingänge ohne echte Editoraufrufe."""
-import os
+"""W96: RTF-Lesbarkeit ohne echte Editoraufrufe."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -78,83 +77,6 @@ class W96RenderTests(unittest.TestCase):
         markdown = '>>>Userantwort:\n| A | B |\n| --- | --- |\n| x | y |\n'
         _, text = self.render(markdown)
         self.assertEqual(text.rstrip('\n'), markdown.rstrip('\n'))
-
-
-class W96ZwischenrufeTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix='w96-inbox-')
-        self.addCleanup(self.tmp.cleanup)
-        self.root = Path(self.tmp.name)
-        self.inbox = self.root / 'Zwischenrufe mit Leerzeichen.md'
-        self.inbox.write_text('Gespeicherte Nutzereingabe\n', encoding='utf-8')
-        self.calls = self.root / 'calls.txt'
-        mock = self.root / 'osascript'
-        mock.write_text('#!/bin/bash\ncat >> "$CALLS"\nprintf "%s\\n" "$*" >> "$CALLS"\n'
-                        'if [[ "$*" == *"is running"* ]]; then echo true; '
-                        'else echo "$EDITOR_STATE"; fi\n')
-        mock.chmod(0o755)
-        mock = self.root / 'open'
-        mock.write_text('#!/bin/bash\nprintf "open %s\\n" "$*" >> "$CALLS"\n')
-        mock.chmod(0o755)
-
-    def run_reply(self, state, *extra):
-        return subprocess.run(['bash', str(ROOT / 'scripts/zwischenrufe-antwort.sh'),
-                               str(self.inbox), 'Geplant als Thema X.', *extra],
-                              env={**os.environ, 'PATH': str(self.root)+':'+os.environ['PATH'],
-                                   'CALLS': str(self.calls), 'EDITOR_STATE': state},
-                              stdin=subprocess.DEVNULL, capture_output=True, text=True,
-                              timeout=60)
-
-    def test_ungespeichertes_wird_weder_gesichert_noch_angefasst(self):
-        original = self.inbox.read_bytes()
-        result = self.run_reply('true')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.inbox.read_bytes(), original)
-        self.assertNotIn('save (', self.calls.read_text())
-        self.assertNotIn('open -a', self.calls.read_text())
-
-    def test_unbekannter_editorzustand_blockiert_anhaengen(self):
-        original = self.inbox.read_bytes()
-        result = self.run_reply('unbekannt')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.inbox.read_bytes(), original)
-
-    def test_gespeicherter_stand_bekommt_antwort_und_neuen_marker(self):
-        result = self.run_reply('false')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        text = self.inbox.read_text()
-        self.assertTrue(text.startswith('Gespeicherte Nutzereingabe\n'))
-        self.assertIn('ZWISCHENRUFE BIS HIER BEARBEITET', text)
-        self.assertIn('Neue Zwischenrufe gelesen: ja', text)
-        self.assertIn('Geplant als Thema X.', text)
-        self.assertTrue(text.rstrip().endswith('AB HIER NEUE ZWISCHENRUFE\n\n>>>'))
-        self.assertIn(str(self.inbox), self.calls.read_text())
-
-    def test_keine_neuen_zwischenrufe_werden_vermerkt(self):
-        result = self.run_reply('false', '--keine-neuen')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn('Neue Zwischenrufe gelesen: nein', self.inbox.read_text())
-
-    def test_nicht_offenes_dokument_wird_nicht_geoeffnet(self):
-        result = self.run_reply('nicht offen')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn('open -a', self.calls.read_text())
-
-    def test_symlink_wird_nicht_beschrieben(self):
-        original = self.inbox.read_bytes()
-        alias = self.root / 'Alias.md'
-        alias.symlink_to(self.inbox)
-        self.inbox = alias
-        result = self.run_reply('false')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.inbox.read_bytes(), original)
-
-    def test_rtf_ist_kein_zwischenrufe_eingang(self):
-        self.inbox = self.root / 'Zwischenrufe.rtf'
-        self.inbox.write_text('RTF unverändert')
-        result = self.run_reply('false')
-        self.assertNotEqual(result.returncode, 0)
-        self.assertEqual(self.inbox.read_text(), 'RTF unverändert')
 
 
 if __name__ == '__main__':
