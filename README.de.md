@@ -17,7 +17,7 @@ Der Vorteil: **Der Mensch bleibt kreativ, während die Agenten arbeiten.** Er ka
 
 1. **Fragen zuerst.** Der Chef filtert die neuen Fragen des Nutzers aus dem beantworteten Handoff heraus und beantwortet, was er kann, sofort — im Chat und als Kopie in der Zwischenrufe-Datei, parallel zum Wellenstart. Tiefere Antworten liefern danach die Fachagenten. Fragen, die erst Stunden später beantwortet werden, sind schon wieder vergessen.
 2. **Späte Ideen kommen noch an.** Ein Zwischenruf zu einem noch nicht gestarteten Auftrag kommt als Nachtrag in dessen Auftragsdatei; einer zu einem laufenden Auftrag wird ein Folgeauftrag.
-3. **Kleines wartet nicht.** Einer der parallelen Agentenplätze arbeitet nur kleine Aufgaben nacheinander ab, während die langen, schwierigen Themen zuerst auf den anderen starten.
+3. **Kleines wird gebündelt.** Ab drei bis fünf kleinen Wünschen übernimmt sie ein Agent zusammen, auch mehrmals je Welle; große Themen bekommen einen eigenen. Gegen Wellenende sammelt der Chef für die nächste Welle.
 4. **Jede neue Anfrage trägt einen Stempel.** Jede erste Antwort beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus der Systemuhr; so sieht der Nutzer, wann die Arbeit begann, und kann seine Anfragen zählen.
 
 ## Dynamische Wellen und blinde Abnahme
@@ -74,9 +74,9 @@ RTF-Unterstützung ist optional und nur für macOS. Sie benötigt Bash, Python 3
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich mit `scripts/handoff-rtf.sh`, mit absoluten Quell-/Zielpfaden und neuem Zieldateinamen. Text hinter `>>>` bleibt schwarz auf Gold in 18 pt. Siehe [RTF-Sicherheit](references/rtf-macos.de.md) für Steuerworte, Antwortgrenzen und Beleggrenzen.
 
-Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -g -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Nur gespeicherte Ergänzungen lesen; Antworten in dieselbe Markdown-Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen; nie selbst speichern oder schließen. Nach HF-07.
+Zwischenrufe-Datei anlegen, lesen, beantworten und prüfen nur mit [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu`, `lesen`, `antworten`, `pruefen`). Es zeigt alles Neue, bricht ab, wenn zwischen Lesen und Antworten etwas dazukam, und setzt die Endmarke selbst. Regeln: HF-07 in [Handoff-Format](references/handoff-format.de.md). Optional für Claude Code: [zwei Hooks](templates/hooks/README.de.md), die Ungelesenes vorlegen und an Offenes erinnern.
 
-Cmd-S gibt gespeicherte Eingaben innerhalb bestehender Autorisierung frei. Halte genau einen aktiven Zwischenrufe-Eingang (Handoff-Fußbereich oder vereinbarte Datei); der andere Ort verlinkt nur darauf. Archiviere beantwortete Handoffs im `handoff-archiv/` des Projekts mit `mv`, nie `rm`; verschiebe nicht die aktive Eingabedatei. **Neue Handoffs entstehen direkt in `handoff-archiv/` (Yasin, 16.09.2026-20:19).** Nicht im Projektstamm anlegen und später verschieben — jedes Verschieben ändert den Pfad, unter dem das Dokument schon verlinkt wurde. Also von Anfang an `<projekt>/handoff-archiv/_handoff-<projekt>-<datum>-<kennung>.md` und `.rtf` (Ordner mit `mkdir -p` anlegen, falls er fehlt). Yasin löscht dort selbst, was er nicht braucht; verschieben muss er nichts mehr. **Die Zwischenrufe-Datei bleibt dagegen im Projektstamm** — die räumt er von Hand weg. Führe die Tests unten aus dem Repository-Checkout aus; installierte Pakete enthalten keine Tests.
+Cmd-S gibt gespeicherte Eingaben innerhalb bestehender Autorisierung frei. Neue Handoffs entstehen direkt in `<projekt>/handoff-archiv/` und bleiben dort; die Zwischenrufe-Datei liegt im Projektstamm. Führe die Tests unten aus dem Repository-Checkout aus; installierte Pakete enthalten keine Tests.
 
 ```sh
 scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt

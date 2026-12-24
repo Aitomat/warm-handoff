@@ -1,39 +1,24 @@
-# Codex instructions for warm-handoff
+# Instructions for warm-handoff
 
-Read `SKILL.md` in full before working on this repository. Its six rules and the references they name are binding here for Codex too; use `references/codex.md` as the host adapter. User instructions and the actual host permissions take precedence. Every change to an active rule must also be reflected in this file.
+This is the one shared instruction file for Codex, Claude Code and other agents. A `CLAUDE.md` is at most a pointer or symlink to it. User instructions and actual host permissions take precedence.
 
-This `AGENTS.md` is the one shared instruction file for Codex, Claude Code, and other agents; current Claude Code versions read it as project instructions. Do not add a separate `CLAUDE.md`; if one exists, it is only a pointer or symlink to this file.
+## Using the skill
 
-## Scope and resumption
+Read `SKILL.md` in full; its six turn rules, its sections and the references they name are binding here. Codex loads `references/codex.md` and ticks every box of CDX-05. Rules live in exactly one place, by ID:
 
-- Read the complete latest saved handoff, later user messages, applicable project instructions, and the designated feedback source. Preserve original user text verbatim. A handoff does not add authorization.
-- Check claims against files, Git state, and relevant tests. Mark unverified claims as unknown. Keep each worker within exclusive paths; delegate only when the assignment and host permit it.
-- Before writing a new handoff, read `references/handoff-format.md` completely and the predecessor from first to last line. Use its required section order. Carry verbatim only user input that is new since the predecessor; link older originals to the archived predecessor and list every still-open older wish under "Running and pending" (HF-08). Close a wave with outstanding reports recorded as pending; do not wait for one more report.
+| Topic | Source |
+| --- | --- |
+| Stamp, interjections loop, saved state, document head | `SKILL.md`, "Every turn" |
+| Interjections file, section order, verbatim input, archive, test list | `references/handoff-format.md` (HF) |
+| Plan, builds, starts, bundling of new wishes, blind acceptance, closing | `references/wave-execution.md` (WV) |
+| Models, effort, quota | `references/model-routing.md` (MR) |
+| RTF generation and opening documents | `references/rtf-macos.md` (RT) |
 
-## Inbox and wake-ups
+## Changing the skill
 
-- Use one inbox at a time. Before a wave starts, the handoff footer and its `>>>User answer:` lines are the inbox; do not create a Zwischenrufe file alongside it. The wave-start Markdown inbox is defined below.
-- Saving (`Cmd-S`) releases saved input within existing authorization. **Saving does not itself wake or trigger an agent.** On each actual new request, notification, timer wake-up, or resumed turn, compare the designated inbox file's modification time with the last read. Read saved additions only if it changed, before acting or reporting. If unchanged, do not reopen it. Never use unsaved editor text.
-- At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
-- Answer short Zwischenrufe promptly and schedule longer ones into the next wave. Questions first: answer the user's new questions you can answer yourself at once, in the chat and as a copy in the interjections file; interjections for a not-yet-started assignment go into its brief as an addendum, for a running one into a follow-up; one of N slots is a small-task lane (WV-13). Follow `references/handoff-format.md` when writing replies into that file.
-
-## Work waves and documents
-
-- Worker briefs keep applicable user rules binding; a lead must not silently disable them. Record any conflict with host permissions. Wave numbers share one project-wide sequence across hosts; reserve the next unused number in the saved plan (WV-01).
-- Read `references/wave-execution.md` before a work wave. Keep paths exclusive and shared resources serialized. Guardians are optional unless the project explicitly selects guardian mode. In that mode, let guardians and workers handle substantive work; the main session coordinates and accepts results. Do not send routine status pings while waiting.
-- Only one build runs at a time; enforce the lock in the project's test script, not just a prompt. Smoke-build before workers start. A final build counts only after reaching tests; repeat it if tooling aborts earlier or code changes afterwards, subject to the three-failure stop below (WV-17). Topic guardians build at the end with targeted tests; the merge guardian runs the full suite. **Give the longest-running guardian/largest topic first access to the build slot, then the next largest.** Workers do not build. Wait in the foreground as specified in `references/wave-execution.md`.
-- Never overwrite an answered handoff. Create the new Markdown source directly in the project's archive folder with its absolute path as the first line, followed by the date (its RTF twin starts with the RTF's own path instead); create a new editable RTF when requested. Use only `scripts/handoff-rtf.sh` for requested handoff RTFs. Agent bold and labeled table rows are rendered; user originals, answers, and code stay literal. Preserve text behind `>>>` as black on gold at 18 pt; verify text roundtrip and links. Archive answered handoffs with `mv`, never `rm`; RTF handoffs stay in the archive for good, the user may delete MD sources, the agent deletes neither (HF-10). Keep the revision ID identical in file name, title, copy line (`Ich habe das Handoff bearbeitet: <own .rtf>`), and editing note; put addenda into the Markdown and render a new revision, never edit the RTF directly; run `scripts/handoff-pruefen.py` before and after rendering (HF-09).
-- Before a test list goes to the user, a checking agent pre-sorts it into A (only you: real hardware or experience), B (a renderer picture is enough: local gallery, one shared "deviations only" field) and C (proven by a named test or checked picture, no action); questions stay unchanged; when in doubt A; checking tools never supply missing parts; companion document with its own RTF twin (HF-11).
-- Do not install optional helpers without permission. Before completion, reread changed feedback, inspect Git status, run the relevant checks, write the durable report, and state completed, pending, and running work with evidence. Use system time for timestamps; the first reply to every new user message, interjections answered as a request included, carries `Name, DD.MM.YYYY-HH:MM` unless the user specifies otherwise (HF-09). A clean wave proceeds through build, install, publication, and handoff within its authorization; ask for direction on an unclean finish.
-
-- Before each new worker, reassess actual host slots, exclusive ownership, dependencies and fresh machine telemetry; increase concurrency one worker at a time only when every gate permits it (WV-14). Keep one build slot. Required independent reviewers receive only user expectations, synthetic cases and the immutable candidate, never the fixer report before their first findings (WV-15). Missing telemetry or required review evidence remains pending; a timeout never grants permission to start or close as complete. A finding counts only once a red test or recorded reproducer proves it; then fix. Probe a multi-agent launcher with a trivial packet before the wave and write `${NAME}` before non-ASCII text under `set -u` (WV-16). Long Claude Code sessions: compact with a continuation block, a one-shot cron status report about every 50 minutes, the status line as cockpit (CLA-05 to CLA-07); Context Mode stays optional (CM-04).
-
-## Codex lead checklist and models
-
-- A Codex lead ticks every box of CDX-05 in `references/codex.md`: timestamps from `date`; first line absolute path, second line as-of time; new handoff directly in the archive folder; one inbox; open `references/handoff-format.md` first; read the predecessor unfiltered; bundle build, install, push, and handoff at wave end.
-- Model default (MR-04): Claude Opus 5.5 at medium effort; escalate to Opus at high effort or Codex GPT-6 Astra at medium; Fable only on explicit request. A real effort level needs its own launch, `claude -p --model opus --effort …`, because the Agent tool inherits the main session's effort.
-
-## Failures and Tempo (WV-17, WV-18)
-
-- After three failed runs at the same obstacle, stop the affected step; no fourth attempt or blind variant. Report blocked with the command/error/exit/revision, evidence, hypotheses with confidence, and next discriminating measurement. The lead decides further action. A parameter change does not reset the count; ordinary lock waiting is not failure. Required checks stay pending.
-- Measure duration to accepted change, separating lock wait, build, tests and rework when available. Keep source, units, sample size, cache state and failed attempts; missing values are unknown and estimates stay labeled. Optimize the largest proven bottleneck with the smallest complete change; compare equivalent tasks and acceptance before/after. Once acceptance and mandatory checks pass without relevant findings, stop extra checks. No added execution permission follows.
+- Change a rule where it lives and refer to its ID elsewhere. Do not copy rule text into this file, the README or templates.
+- English and German change together, with identical rule IDs and links. `SKILL.de.md` equals `variants/compact-de/SKILL.md`; `variants/full/SKILL.de.md` equals `variants/full-de/SKILL.md`.
+- New package files go into `docs/language-matrix.json`. History and measurements go to `docs/`, never into `references/`.
+- What agents keep forgetting becomes a script or check, not another sentence.
+- The repository is public: no private names, paths or customer data.
+- Run `TMPDIR=/tmp python3 -m unittest discover -s tests` before every commit. Tests use stand-ins for `osascript` and `open`.

@@ -1,8 +1,8 @@
 # Claude workflow before W53 — historical source
 
 Preserved verbatim below for provenance. Current executable guidance is in
-[Claude Code](claude-code.md), [handoff format](handoff-format.md), and
-[RTF/TextEdit](rtf-macos.md). Historical commands and pricing claims are not current authorization.
+[Claude Code](../../references/claude-code.md), [handoff format](../../references/handoff-format.md), and
+[RTF/TextEdit](../../references/rtf-macos.md). Historical commands and pricing claims are not current authorization.
 
 ---
 name: warm-handoff
@@ -302,7 +302,7 @@ already failed twice or more; several guardians per wave, cut along files.** W40
 that way: 5 topic guardians, 23 jobs, of which 5 Fable/low — all of them repeat offenders
 (A2 6th attempt, C1 4th, C2 4th, D6 2nd, E3 2nd).
 
-Full derivation, per-job normalisation and the percentages: **[`docs/evidenz.md`](docs/evidenz.md)**
+Full derivation, per-job normalisation and the percentages: **[`docs/evidenz.md`](../evidenz.md)**
 (German). Short version: against wave 22 — the same app, the same user, no guardian
 structure — the measured saving is **43–50 % of requests and 43–48 % of the main-context
 equivalent**; normalised per job (wave 22 did 7 jobs, waves 25–28 did 15–19) it is

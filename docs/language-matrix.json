@@ -8,14 +8,14 @@
     "report": "docs/2026-09-12-sprachpruefung.md",
     "complete_languages_scope": "Active packages only; historical sources are not fully localized.",
     "historical_exceptions": [
-      {"en": "references/claude-workflow-history.md", "de": "references/claude-workflow-history.de.md", "status": "mixed_language_archive_translation_deferred"},
-      {"en": "references/historie.md", "de": null, "status": "mixed_language_archive_missing_german_counterpart"}
+      {"en": "docs/archiv/claude-workflow-history.md", "de": "docs/archiv/claude-workflow-history.de.md", "status": "mixed_language_archive_translation_deferred"},
+      {"en": "docs/archiv/historie.md", "de": null, "status": "mixed_language_archive_missing_german_counterpart"}
     ]
   },
   "manual_semantic_review": {
     "status": "implementation_self_review_complete",
-    "reviewed_on": "2026-09-12",
-    "reviewed_pairs": 12,
+    "reviewed_on": "2026-12-24",
+    "reviewed_pairs": 13,
     "scope": "All active English/German pairs, stable rule IDs, README section IDs, and both start prompts.",
     "limitation": "Automated checking of IDs, links, and prompt contracts detects structural drift but does not prove semantic equivalence; independent human review remains welcome."
   },
@@ -37,9 +37,13 @@
         "scripts/handoff-pruefen.py",
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
+        "scripts/zwischenrufe.sh",
         "scripts/zwischenrufe-antwort.sh",
         "scripts/statusline-kosten.py",
-        "templates/AGENTS-warm-handoff.md"
+        "templates/AGENTS-warm-handoff.md",
+        "templates/hooks/README.md",
+        "templates/hooks/settings-hooks.json",
+        "templates/hooks/zwischenrufe-hook.py"
       ]
     },
     "compact-de": {
@@ -59,9 +63,13 @@
         "scripts/handoff-pruefen.py",
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
+        "scripts/zwischenrufe.sh",
         "scripts/zwischenrufe-antwort.sh",
         "scripts/statusline-kosten.py",
-        "templates/AGENTS-warm-handoff.de.md"
+        "templates/AGENTS-warm-handoff.de.md",
+        "templates/hooks/README.de.md",
+        "templates/hooks/settings-hooks.json",
+        "templates/hooks/zwischenrufe-hook.py"
       ]
     },
     "full-en": {
@@ -81,9 +89,13 @@
         "scripts/handoff-pruefen.py",
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
+        "scripts/zwischenrufe.sh",
         "scripts/zwischenrufe-antwort.sh",
         "scripts/statusline-kosten.py",
-        "templates/AGENTS-warm-handoff.md"
+        "templates/AGENTS-warm-handoff.md",
+        "templates/hooks/README.md",
+        "templates/hooks/settings-hooks.json",
+        "templates/hooks/zwischenrufe-hook.py"
       ]
     },
     "full-de": {
@@ -103,9 +115,13 @@
         "scripts/handoff-pruefen.py",
         "scripts/sammlung-pruefen.sh",
         "scripts/sammlung_pruefen.py",
+        "scripts/zwischenrufe.sh",
         "scripts/zwischenrufe-antwort.sh",
         "scripts/statusline-kosten.py",
-        "templates/AGENTS-warm-handoff.de.md"
+        "templates/AGENTS-warm-handoff.de.md",
+        "templates/hooks/README.de.md",
+        "templates/hooks/settings-hooks.json",
+        "templates/hooks/zwischenrufe-hook.py"
       ]
     }
   },
@@ -121,6 +137,7 @@
     {"en": "references/context-mode.md", "de": "references/context-mode.de.md", "rule_prefix": "CM"},
     {"en": "references/model-routing.md", "de": "references/model-routing.de.md", "rule_prefix": "MR"},
     {"en": "references/evidence-scope.md", "de": "references/evidence-scope.de.md", "rule_prefix": "EV"},
-    {"en": "templates/AGENTS-warm-handoff.md", "de": "templates/AGENTS-warm-handoff.de.md", "rule_prefix": "AG"}
+    {"en": "templates/AGENTS-warm-handoff.md", "de": "templates/AGENTS-warm-handoff.de.md", "rule_prefix": "AG"},
+    {"en": "templates/hooks/README.md", "de": "templates/hooks/README.de.md", "rule_prefix": "HK"}
   ]
 }

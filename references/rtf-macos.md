@@ -7,9 +7,7 @@ RTF is an optional editable twin of an agent-authored Markdown handoff. It requi
 
 Generate requested handoff RTFs exclusively through `scripts/handoff-rtf.sh`, run from the repository or installed skill directory with absolute source/output paths. Do not rebuild RTF by hand or invoke `render_rtf.py` directly; use `textutil` only to read and verify.
 
-Cmd-S releases saved user input within the existing authorization. Keep exactly one active interjections inbox: the handoff footer or the agreed file; the other only links to it. Archive answered handoffs in the project's archive folder using `mv`, never `rm`; do not move the active user input file.
-
-**Create a new handoff directly in the archive folder.** Do not write it into the project root and move it later — every move changes a path the document has already been linked under. So write `<project>/handoff-archiv/_handoff-<project>-<date>-<id>.md` and `.rtf` from the start (`mkdir -p` the folder if missing); the user deletes there himself what he does not need. **The interjections file stays in the project root**, where the user clears it by hand.
+File name: `<project>/handoff-archiv/_handoff-<project>-<date>-<id>.md` and `.rtf`; create the folder with `mkdir -p` (HF-04).
 
 ```sh
 scripts/handoff-rtf.sh /project/docs/handoff.md /project/handoff.rtf --project-root /project
@@ -126,7 +124,7 @@ on the working desktop. macOS handles this, not the agent:
 Never `open` without `-g` and never send `activate` to TextEdit — both bring the
 window forward or switch desktops.
 
-### Keep windows after a restart (Yasin 2026-12-01)
+### Keep windows after a restart (user rule, 2026-12-01)
 
 After a reboot TextEdit only brings back the open handoffs and interjection files
 if macOS is told to keep windows. **Once, by the user:** System Settings →
@@ -138,6 +136,5 @@ too, as in the same section.
 <!-- rule:RT-07 -->
 ## Interjections use the Markdown inbox
 
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
+The interjections file is `.md`, never RTF. Create, read, answer and check it only with `scripts/zwischenrufe.sh` (HF-07): it finds the document by its exact path, saves and closes only that one, and reopens it in the background.
 
-Use `scripts/zwischenrufe-antwort.sh` for safe appending. It checks the exact document path, refuses RTF and unknown editor state, and never saves user input. Only with a confirmed saved state, close that document without saving, append, and reopen it.

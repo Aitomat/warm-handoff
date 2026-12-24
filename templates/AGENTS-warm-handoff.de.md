@@ -12,7 +12,8 @@
 
 - Erzeuge jedes RTF-Handoff mit `scripts/handoff-rtf.sh` aus dem Skill-Verzeichnis gemäß [RTF-Sicherheit](../references/rtf-macos.de.md); ersetze dies nie durch direkte Erzeugung mit `textutil`.
 
-Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Nur gespeicherte Ergänzungen lesen; Antworten in dieselbe Markdown-Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen; nie selbst speichern oder schließen. Nach HF-07.
+- Zwischenrufe-Datei: bei jeder Nachricht und jedem Aufwachen `scripts/zwischenrufe.sh lesen DATEI`, danach `antworten DATEI ANTWORT.md`; der Zug endet mit `pruefen` Exit 0. Marken und Antworten nie von Hand einfügen (HF-07 in [Handoff-Format](../references/handoff-format.de.md)).
+- Neue Wünsche bündeln: ab 3–5 kleinen Punkten ein Agent zusammen; gegen Wellenende in die Sammeldatei `[Pfad]`; sofort nur bei Arbeitsstopp, drohendem Datenverlust oder „sofort“ (WV-13 in [Wellen-Ausführung](../references/wave-execution.de.md)).
 
 <!-- rule:AG-02 -->
 ## Umfang und Besitz
@@ -22,9 +23,9 @@ Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in
 - Leite keine Erlaubnis zu Installation, Veröffentlichung, Push, UI-Steuerung, Kontaktaufnahme oder destruktiver Arbeit ab.
 - Serialisiere Kommandos mit gemeinsamem `[Build-Lock oder veränderlicher Ressource]`.
 
-Arbeiteraufträge erhalten die geltenden Nutzerregeln; ein Chef darf sie nicht still außer Kraft setzen. Konflikte mit Hostrechten benennen. Wellennummern folgen einer gemeinsamen Folge je Projekt über alle Hosts; die nächste freie Nummer im gespeicherten Plan reservieren (WV-01).
+- Arbeiteraufträge enthalten die geltenden Nutzerregeln; Konflikte mit Hostrechten nennen (WV-01).
 
-Vor jedem neuen Arbeiter tatsächliche Hostplätze, exklusiven Besitz, Abhängigkeiten und frische Rechnerwerte prüfen; nur bei vollständig freiem Gate einen Arbeiter zusätzlich starten (WV-14). Ein Bau-Slot bleibt. Erforderliche unabhängige Prüfer erhalten nur Nutzersoll, synthetische Fälle und den unveränderlichen Kandidaten, nie den Fixbericht vor ihrem ersten Befund (WV-15). Fehlende Messwerte oder Pflichtprüfungen bleiben offen; ein Zeitlimit gibt weder Start noch Fertigabschluss frei.
+- Je Start ein Arbeiter nach frischer Messung (WV-14), ein Bau gleichzeitig, blinde Abnahme vor der Fertigmeldung (WV-15).
 
 <!-- rule:AG-03 -->
 ## Optionaler Wächtermodus

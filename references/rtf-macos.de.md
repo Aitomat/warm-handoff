@@ -7,9 +7,7 @@ RTF ist ein optionaler editierbarer Zwilling eines vom Agenten geschriebenen Mar
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich über `scripts/handoff-rtf.sh`, aus dem Repository oder installierten Skillverzeichnis mit absoluten Quell-/Zielpfaden. Baue RTF nicht von Hand nach und rufe `render_rtf.py` nicht direkt auf; `textutil` dient nur dem Lesen und Prüfen.
 
-Cmd-S gibt gespeicherte Nutzereingaben innerhalb der bestehenden Autorisierung frei. Halte genau einen aktiven Zwischenrufe-Eingang: Handoff-Fußbereich oder vereinbarte Datei; der andere Ort verlinkt nur darauf. Archiviere beantwortete Handoffs im Archivordner des Projekts per `mv`, nie `rm`; verschiebe nicht die aktive Nutzereingabedatei.
-
-**Lege ein neues Handoff direkt im Archivordner an.** Schreibe es nicht in den Projektstamm und verschiebe es später — jedes Verschieben ändert einen Pfad, unter dem das Dokument bereits verlinkt wurde. Also von Anfang an `<projekt>/handoff-archiv/_handoff-<projekt>-<datum>-<kennung>.md` und `.rtf` (Ordner mit `mkdir -p` anlegen, falls er fehlt); der Nutzer löscht dort selbst, was er nicht braucht. **Die Zwischenrufe-Datei bleibt im Projektstamm**, wo der Nutzer sie von Hand wegräumt.
+Dateiname: `<projekt>/handoff-archiv/_handoff-<projekt>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04).
 
 ```sh
 scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt
@@ -128,7 +126,7 @@ Fenster auf dem Arbeits-Schreibtisch auftaucht. Das regelt macOS, nicht der Agen
 Nie `open` ohne `-g` und nie `activate` an TextEdit senden — beides holt das
 Fenster nach vorn oder wechselt den Schreibtisch.
 
-### Fenster nach einem Neustart behalten (Yasin 01.12.2026)
+### Fenster nach einem Neustart behalten (Nutzerregel, 01.12.2026)
 
 Nach einem Neustart stellt TextEdit die offenen Handoffs und Zwischenrufe-Dateien
 nur wieder her, wenn macOS die Fenster behalten soll. **Einmal vom Nutzer:**
@@ -141,6 +139,5 @@ ebenfalls auf aus.
 <!-- rule:RT-07 -->
 ## Zwischenrufe sind der Markdown-Eingang
 
-Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Nur gespeicherte Ergänzungen lesen; Antworten in dieselbe Markdown-Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen; nie selbst speichern oder schließen. Nach HF-07.
+Die Zwischenrufe-Datei ist `.md`, nie RTF. Anlegen, lesen, beantworten und prüfen nur mit `scripts/zwischenrufe.sh` (HF-07): Es trifft das Dokument über den exakten Pfad, sichert und schließt nur dieses und öffnet es im Hintergrund wieder.
 
-Zum sicheren Anhängen `scripts/zwischenrufe-antwort.sh` nutzen. Der Helfer prüft den exakten Dokumentpfad, verweigert RTF und unbekannten Editorstand und speichert niemals Nutzereingaben. Bei sicher gespeichertem Stand das eigene Dokument ohne Speichern schließen, nur anhängen und neu öffnen.

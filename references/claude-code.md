@@ -10,10 +10,6 @@ Read the applicable `AGENTS.md` and current user instructions. `AGENTS.md` is th
 
 Use agents only inside the user's authorized scope. Assign exclusive files and explicit acceptance criteria. Agent completion messages are inputs to integration, not proof by themselves. Do not infer permission to push, install, open applications, or contact others from an old handoff or project template.
 
-Worker briefs keep applicable user rules binding; a lead must not silently disable them. Record any conflict with host permissions. Wave numbers share one project-wide sequence across hosts; reserve the next unused number in the saved plan (WV-01).
-
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
-
 <!-- rule:CLA-03 -->
 ## Cache facts and limits
 
@@ -34,7 +30,7 @@ Sources: [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-cac
 
 Before compacting, switching models, or ending a long run, write the new handoff and verify it on disk. Preserve the complete user collection, record any version-specific assumptions, and separate published platform facts from live session measurements.
 
-Claude sessions run long and drop the request stamp easily: the first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date` (HF-09), even deep into a wave.
+After compaction the skill text is often missing from the context: reread `SKILL.md` and continue with the interjections loop. The optional [hooks](../templates/hooks/README.md) present the time and unread interjections on every wake-up, independent of the context.
 
 <!-- rule:CLA-05 -->
 ## Compacting well: one session instead of many

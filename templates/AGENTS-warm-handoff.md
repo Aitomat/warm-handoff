@@ -12,7 +12,8 @@ Copy only the rules the project adopts. Replace bracketed placeholders. This tem
 
 - Generate every RTF handoff with `scripts/handoff-rtf.sh` from the skill directory, following [RTF safety](../references/rtf-macos.md); never substitute direct `textutil` generation.
 
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
+- Interjections file: on every message and every wake-up `scripts/zwischenrufe.sh lesen FILE`, then `antworten FILE ANSWER.md`; the turn ends with `pruefen` exit 0. Never insert markers or replies by hand (HF-07 in [handoff format](../references/handoff-format.md)).
+- Bundle new wishes: from 3–5 small items one agent takes them together; near the wave's end into the collection file `[path]`; at once only for a work stoppage, threatening data loss or "now" ("sofort") (WV-13 in [wave execution](../references/wave-execution.md)).
 
 <!-- rule:AG-02 -->
 ## Scope and ownership
@@ -22,9 +23,9 @@ At wave start, create the interjections file as `.md` in the project root and op
 - Never infer permission to install, publish, push, control UI, contact others, or perform destructive work.
 - Serialize commands that share `[build lock or mutable resource]`.
 
-Worker briefs keep applicable user rules binding; a lead must not silently disable them. Record any conflict with host permissions. Wave numbers share one project-wide sequence across hosts; reserve the next unused number in the saved plan (WV-01).
+- Worker briefs include the applicable user rules; name conflicts with host permissions (WV-01).
 
-Before each new worker, reassess actual host slots, exclusive ownership, dependencies and fresh machine telemetry; increase concurrency one worker at a time only when every gate permits it (WV-14). Keep one build slot. Required independent reviewers receive only user expectations, synthetic cases and the immutable candidate, never the fixer report before their first findings (WV-15). Missing telemetry or required review evidence remains pending; a timeout never grants permission to start or close as complete.
+- One worker per start after a fresh measurement (WV-14), one build at a time, blind acceptance before any completion claim (WV-15).
 
 <!-- rule:AG-03 -->
 ## Optional guardian mode

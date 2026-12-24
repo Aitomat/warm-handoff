@@ -5,64 +5,55 @@ description: Handoff, Welle, Zwischenrufe und sichere Wiederaufnahme. Nutzen bei
 
 # Warm Handoff
 
-Kurzer Einstieg für Routinearbeit: Lies nur die Referenz, die der aktuelle Schritt braucht. Nutze die getrennt installierte Variante `warm-handoff-full-de`, wenn du den gesamten Ablauf erklärst, einführst oder prüfst.
+## In jedem Zug
 
-## Dauerregeln (jeder Zug, nicht einmalig)
+1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`.
+2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen:
+   - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Exit 3 heißt: Seit dem Lesen kam etwas dazu. Erneut lesen, Antwort ergänzen, wiederholen.
+   - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
-1. Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"` — nie geschätzt, auch nach Zwischenrufen (HF-09). Ein `UserPromptSubmit`-Hook kann die Uhrzeit liefern.
-2. Nur gespeicherten Stand lesen; Cmd-S des Nutzers gibt gespeicherte Eingaben innerhalb der bestehenden Autorisierung frei. Nie Ungespeichertes im Editor speichern, schließen oder anfassen.
-3. Nie ein beantwortetes Handoff überschreiben; nie `rm` — per `mv` archivieren.
-4. Jedes Dokument beginnt mit seinem eigenen absoluten Pfad als erster Zeile, darunter das Stand-Datum.
-5. Ein Handoff dokumentiert Absicht; es erteilt keine Rechte, die der Nutzer nicht gegeben hat.
+   Das Skript (im Skillverzeichnis) setzt „AB HIER NEUE ZWISCHENRUFE“ und `>>>`; schreibe Antworten und Marken nie von Hand hinein.
+3. **Gespeichertes gilt.** Cmd-S ist die Freigabe im Rahmen der bestehenden Autorisierung. Offene Nutzerdokumente lässt du unberührt; nur `antworten` sichert und schließt genau die Zwischenrufe-Datei, damit Getipptes erhalten bleibt. Speichern weckt nichts: keine Dateiwächter.
+4. **Nichts verlieren.** Beantwortete Handoffs nie überschreiben, statt `rm` mit `mv` archivieren.
+5. **Kopf jedes Dokuments:** Zeile 1 der eigene absolute Pfad, Zeile 2 der Stand aus `date`.
+6. **Ein Handoff dokumentiert Absicht** und erteilt keine Rechte.
 
 <!-- rule:WH-01 -->
 ## 1. Umfang feststellen
 
-Lies zuerst die Projektregeln (`AGENTS.md`, die eine gemeinsame Anweisungsdatei für alle Agenten, Claude Code eingeschlossen), dann behandle das jüngste gespeicherte Handoff und spätere Nachrichten als einen geordneten Eingangsstrom. Bestimme die benannten Quell- und Feedbackdateien; halte autorisierten Umfang, verbotene Aktionen, Dateibesitz und erforderliche Belege fest. Wähle genau einen Host-Adapter: [Codex](references/codex.de.md) oder [Claude Code](references/claude-code.de.md); halte die Kernregeln providerneutral.
+Lies `AGENTS.md`, dann das jüngste gespeicherte Handoff und alle späteren Nachrichten als einen geordneten Eingangsstrom. Halte autorisierten Umfang, Verbote, Dateibesitz und geforderte Belege fest. Lade genau einen Adapter: [Codex](references/codex.de.md) oder [Claude Code](references/claude-code.de.md).
 
 <!-- rule:WH-02 -->
 ## 2. Verlustfrei fortsetzen
 
-Lies die vollständige gespeicherte Quelle einschließlich eingebetteter oder angehängter Nutzertexte. Erhalte Nutzeroriginale wörtlich; Deutungen und Antworten kommen in getrennte Abschnitte. Gleiche späte Ergänzungen vor dem Handeln ab. Prüfe Repository-Stand und Erledigt-Aussagen anhand von Dateien, Git, Tests oder anderen direkten Belegen; kennzeichne den Rest als unbekannt.
-
-Drei Stopp-Regeln, wenn du ein Handoff schreibst:
-
-1. **Referenz zuerst öffnen.** Lies [Handoff-Format](references/handoff-format.de.md) vollständig (Dokumentvertrag, verbindliche Abschnittsfolge). „Ich kenne das Format" zählt nicht.
-2. **Vorgänger ungefiltert lesen,** erste bis letzte Zeile. Nie abschneiden, nie nur nach Antwortmarken greppen, nie zum Token-Sparen filtern.
-3. **Nicht warten, abschließen.** Halte eine Welle nie für eine weitere Agentenmeldung offen; offene Meldungen kommen unter „Laufend und offen".
+Lies die gespeicherte Quelle vollständig, erste bis letzte Zeile, ohne Filter. Nutzertext bleibt wörtlich; Deutung und Antwort stehen getrennt. Prüfe Erledigt-Aussagen an Dateien, Git und Tests; der Rest ist unbekannt.
 
 <!-- rule:WH-03 -->
-## 3. Innerhalb der Autorisierung arbeiten
+## 3. Welle ausführen
 
-Arbeiteraufträge erhalten die geltenden Nutzerregeln; ein Chef darf sie nicht still außer Kraft setzen. Konflikte mit Hostrechten benennen. Wellennummern folgen einer gemeinsamen Folge je Projekt über alle Hosts; die nächste freie Nummer im gespeicherten Plan reservieren (WV-01).
+Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) lesen, zur Modellwahl [Modellrouting](references/model-routing.de.md). Immer gilt:
 
-Arbeite weiter, bis das autorisierte Ergebnis vollständig ist; teile unabhängige Arbeit nur auf, wenn Host und Auftrag es erlauben. In der Welle neue Nutzerfragen, die du selbst beantworten kannst, sofort beantworten (Chat plus Zwischenrufe-Datei), späte Zwischenrufe als Nachtrag oder Folgeauftrag einordnen und einen Platz als Kleine-Aufgaben-Spur führen (WV-13). Gib jedem Arbeiter exklusive Pfade, Akzeptanzkriterien und ausdrückliche Dateigrenzen; überschreite nie die tatsächliche Parallelkapazität. Wächter sind optional, keine Standardschicht. Serialisiere gemeinsam genutzte Ressourcen.
-
-Ein Bau gleichzeitig, mit Sperre im Projekt-Testskript, im Vordergrund; vor dem ersten Arbeiter ein Rauchtest. Nur ein bis zu den Tests gelangter Abschlussbau zählt; nach späteren Änderungen erneut prüfen.
-
-Vorflug-Listen, Slot-Sperre, Arbeiteraufträge, Choreografie: [Wellen-Ausführung](references/wave-execution.de.md). Modellwahl und veränderliche Plattformfakten: [Modellrouting](references/model-routing.de.md), [Beleggrenzen](references/evidence-scope.de.md).
-
-Arbeiter einzeln nachlegen, nach frischen Speicher-, Swap- und Lastwerten (WV-14); blinde Prüfung vor jeder Fertigmeldung (WV-15).
+- Fragen des Nutzers sofort beantworten, im Chat und in der Zwischenrufe-Datei.
+- **Neue Wünsche bündeln (WV-13).** Kleines sammeln; ab 3–5 Punkten übernimmt es ein Agent zusammen, sobald Platz ist, auch mehrmals je Welle. Eigene Agenten nur für große Themen. Gegen Wellenende und bei sehr Großem: Sammeldatei für die nächste Welle. Sofort und einzeln nur, wenn der Nutzer nicht weiterarbeiten kann, Datenverlust droht oder er „sofort“ sagt.
+- Jeder Arbeiter hat exklusive Pfade und Abnahmekriterien; ein Bau gleichzeitig.
+- Nach drei Fehlschlägen am selben Hindernis stoppen und mit Belegen melden (WV-17).
 
 <!-- rule:WH-04 -->
-## 4. Dokumentsicherheit erhalten
+## 4. Dokumente
 
-Schreibe eine neue Markdown-Quelle und auf Wunsch unter macOS einen neuen editierbaren RTF-Zwilling — ausschließlich über `scripts/handoff-rtf.sh` aus dem Skillverzeichnis; lies [RTF unter macOS](references/rtf-macos.de.md), bevor du renderst oder Dokumente öffnest. Prüfe Textroundtrip und Linkfelder vor der Veröffentlichung. Text hinter `>>>` bleibt schwarz auf Gold in 18 pt.
-
-Lege ein neues Handoff direkt im Archivordner des Projekts an und verschiebe es danach nie — jedes Verschieben bricht einen Pfad, unter dem es schon verlinkt war. RTFs bleiben dort dauerhaft (HF-10). Änderst du ein Dokument, das der Nutzer offen haben könnte, schließe und öffne es für ihn — nur ohne ungespeicherte Eingaben.
-
-Bis zum Wellenstart ist der Handoff-Fuß der einzige Eingang. Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -g -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Antworten in dieselbe Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen. Nach HF-07.
+- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach die Zwischenrufe-Datei. Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.md "Titel"`.
+- **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen. Die Datei entsteht direkt im Archivordner und bleibt dort.
+- **RTF-Zwilling:** nur mit `scripts/handoff-rtf.sh`; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen.
 
 <!-- rule:WH-05 -->
-## 5. Optionale Hilfen bewusst einsetzen
+## 5. Optionale Hilfen
 
-[Context Mode](references/context-mode.de.md) kann große Befehls- und Dateiausgaben verkleinern. Installiere es nie ohne Erlaubnis. Kompaktieren, Cron-Wecker, Statuszeile: [Claude Code](references/claude-code.de.md).
+Nur mit Erlaubnis einrichten: [Hooks](templates/hooks/README.de.md), die ungelesene Zwischenrufe vorlegen und an offene erinnern, und [Context Mode](references/context-mode.de.md) für große Ausgaben.
 
 <!-- rule:WH-06 -->
-## 6. Mit Belegen abschließen
+## 6. Abschließen
 
-Lies vor dem Abschluss die benannte Feedbackquelle erneut, prüfe den Status, führe die geforderten zielgerichteten Prüfungen aus und bestätige, dass nur eigene Pfade geändert wurden. Berichte erledigte, offene und laufende Arbeit mit Belegen und nächstem Schritt. Schreibe den dauerhaften Bericht vor der kurzen Chatantwort; jeden Zeitstempel aus `date`.
+Eingang erneut lesen, geforderte Prüfungen ausführen, nur eigene Pfade geändert? Dann Bericht schreiben: erledigt, offen, laufend, je mit Beleg ([Beleggrenzen](references/evidence-scope.de.md)) und nächstem Schritt.
 
-Bei jedem Aufwachen der Hauptsession — Meldung eines Arbeiters, Zeitgeber, fortgesetzter Zug — vergleiche die Änderungszeit der Zwischenrufe-Datei mit dem letzten Lesen. Geändert: die gespeicherten Ergänzungen lesen, bevor gehandelt oder gemeldet wird. Unverändert: geschlossen lassen. Nie die Datei überwachen: kein Monitor, kein Dateiwächter, kein Speicher-Hook — Speichern ist keine Anfrage und darf nichts wecken (Nutzerregel vom 23.09.2026).
-
-Eine saubere Welle schließt du ohne Rückfrage ab: Alle Arbeiter fertig, blinde Prüfung bestanden und Vollsuite grün heißt bauen, tauschen, veröffentlichen und das Handoff schreiben. Gefragt wird nur beim unsauberen Abschluss — rote Tests, ungeklärter Befund, blockiert gemeldeter Arbeiter —; dann nennst du, was fehlt, und schlägst den nächsten Schritt vor.
+Saubere Welle (alle Arbeiter fertig, blinde Prüfung bestanden, Vollsuite grün): ohne Rückfrage bauen, tauschen, veröffentlichen und das Handoff schreiben, soweit autorisiert. Offene Agentenmeldungen kommen unter „Laufend und offen“. Bei roten Tests, ungeklärtem Befund oder blockiertem Arbeiter nennst du die Lücke und schlägst den nächsten Schritt vor.

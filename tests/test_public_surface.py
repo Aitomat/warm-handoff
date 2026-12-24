@@ -15,10 +15,10 @@ class PublicSurfaceTests(unittest.TestCase):
     def test_compact_entry_is_shorter_than_full_and_selects_adapters(self):
         compact = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         full = (ROOT / "variants/full/SKILL.md").read_text(encoding="utf-8")
-        # 14.09.2026: von 800 auf 900 angehoben. Der kompakte Einstieg traegt
-        # jetzt die drei Stopp-Regeln und die Abschnittsfolge, weil genau diese
-        # Punkte uebersprungen wurden, solange sie nur in der Referenz standen.
-        self.assertLess(len(compact.split()), 900)
+        # 24.12.2026: von 900 auf 650 gesenkt. Regeln gingen verloren, weil der Einstieg
+        # zu lang war und dieselbe Regel an vielen Stellen stand.
+        self.assertLess(len(compact.split()), 650)
+        self.assertLess(len((ROOT / "SKILL.de.md").read_text(encoding="utf-8").split()), 650)
         self.assertGreater(len(full.split()), len(compact.split()))
         self.assertIn("references/codex.md", compact)
         self.assertIn("references/claude-code.md", compact)
@@ -54,7 +54,7 @@ class PublicSurfaceTests(unittest.TestCase):
         forbidden = {"docs/.sol-err", "scripts/codex-limit.sh", "scripts/skills-uebersicht.sh"}
         safe_scripts = {"scripts/handoff-rtf.sh", "scripts/render_rtf.py", "scripts/handoff_common.py",
                         "scripts/handoff-pruefen.py", "scripts/sammlung-pruefen.sh",
-                        "scripts/sammlung_pruefen.py", "scripts/zwischenrufe-antwort.sh",
+                        "scripts/sammlung_pruefen.py", "scripts/zwischenrufe.sh", "scripts/zwischenrufe-antwort.sh",
                         "scripts/statusline-kosten.py"}
         for package_id, package in MATRIX["packages"].items():
             resources = package["resources"]
@@ -104,6 +104,19 @@ class PublicSurfaceTests(unittest.TestCase):
                     target = raw.split("#", 1)[0]
                     base = ROOT if source.parts[-3:-1] == ("variants", "full") else source.parent
                     self.assertTrue((base / target).resolve().exists(), (source, raw))
+
+    def test_inbox_loop_stands_first_and_marker_text_lives_in_one_reference(self):
+        for name in ("SKILL.md", "SKILL.de.md", "variants/full/SKILL.md", "variants/full-de/SKILL.md"):
+            top = (ROOT / name).read_text(encoding="utf-8").split("<!-- rule:WH-01 -->", 1)[0]
+            for command in ("zwischenrufe.sh lesen", "zwischenrufe.sh antworten", "zwischenrufe.sh pruefen"):
+                self.assertIn(command, top, name)
+        holders = {path.name for path in ROOT.glob("references/*.md")
+                   if "Neue Zwischenrufe gelesen" in path.read_text(encoding="utf-8")}
+        self.assertEqual(holders, {"handoff-format.md", "handoff-format.de.md"})
+
+    def test_references_hold_no_history(self):
+        names = [path.name for path in (ROOT / "references").iterdir()]
+        self.assertFalse([name for name in names if "histor" in name])
 
     def test_provider_and_evidence_boundaries_are_explicit(self):
         codex = (ROOT / "references/codex.md").read_text(encoding="utf-8")

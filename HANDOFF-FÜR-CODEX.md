@@ -83,9 +83,7 @@ Eingang. Zwei parallele Eingänge haben schon Antworten verschluckt.
 Agentenmeldung warten: Handoff schreiben, öffnen, pushen, melden. Offene
 Meldungen stehen unter „Laufend und offen"; sie halten den Abschluss nicht auf.
 
-Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -g -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Nur gespeicherte Ergänzungen lesen; Antworten in dieselbe Markdown-Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen; nie selbst speichern oder schließen. Nach HF-07.
-
-Arbeiteraufträge erhalten die geltenden Nutzerregeln; ein Chef darf sie nicht still außer Kraft setzen. Konflikte mit Hostrechten benennen. Wellennummern folgen einer gemeinsamen Folge je Projekt über alle Hosts; die nächste freie Nummer im gespeicherten Plan reservieren (WV-01).
+Zwischenrufe-Datei anlegen, lesen, beantworten und prüfen nur mit [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu`, `lesen`, `antworten`, `pruefen`). Es zeigt alles Neue, bricht ab, wenn zwischen Lesen und Antworten etwas dazukam, und setzt die Endmarke selbst. Regeln: HF-07 in [Handoff-Format](references/handoff-format.de.md).
 
 ## 3. Die vier Skripte
 
@@ -97,10 +95,6 @@ Immer benutzen, nie von Hand nachbauen.
 | [`handoff-inputs.py`](scripts/handoff-inputs.py) | Momentaufnahme der gespeicherten Quellen mit Hash und Zeitpunkt, bevor gelesen und geschrieben wird | `python3 scripts/handoff-inputs.py …` |
 | [`handoff-pruefen.py`](scripts/handoff-pruefen.py) | **Pflichtschritt vor und nach dem Rendern:** Pfad- und Standzeile, Kennung im Titel, Kopierzeile, Selbstverweise im Kopf, Abschnittsfolge HF-06; mit RTF-Zwilling auch dessen Kopf | `python3 scripts/handoff-pruefen.py docs/handoff-neu.md` |
 | [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Pflichtschritt vor dem Finalisieren:** verlangt den letzten Sammlungsfuß des direkten Vorgängers wörtlich, prüft den Verweis auf dessen Antwortfelder und meldet wörtlich wiederholte Antworten (HF-08) | `scripts/sammlung-pruefen.sh docs/handoff-neu.md [vorgaenger.rtf]` — beantwortete Vorgänger als gespeichertes RTF übergeben |
-
-Für die offene Zwischenrufe-Datei zusätzlich
-[`zwischenrufe-antwort.sh`](scripts/zwischenrufe-antwort.sh): **nur anhängen**,
-nie mittendrin schreiben, nie ungefragt schließen.
 
 `sammlung-pruefen.sh` ist eine Heuristik, kein Vollständigkeitsbeweis. Antworten
 außerhalb erkannter Abschnitte zusätzlich Punkt für Punkt abgleichen.

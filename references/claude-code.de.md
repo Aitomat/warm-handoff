@@ -10,10 +10,6 @@ Lies die geltende `AGENTS.md` und aktuelle Nutzeranweisungen. `AGENTS.md` ist di
 
 Nutze Agenten nur innerhalb des autorisierten Nutzerumfangs. Weise exklusive Dateien und klare Akzeptanzkriterien zu. Fertigmeldungen von Agenten sind Eingänge der Integration und allein kein Beleg. Leite aus altem Handoff oder Projektvorlage keine Erlaubnis zum Pushen, Installieren, Öffnen von Anwendungen oder Kontaktieren anderer ab.
 
-Arbeiteraufträge erhalten die geltenden Nutzerregeln; ein Chef darf sie nicht still außer Kraft setzen. Konflikte mit Hostrechten benennen. Wellennummern folgen einer gemeinsamen Folge je Projekt über alle Hosts; die nächste freie Nummer im gespeicherten Plan reservieren (WV-01).
-
-Beim Wellenstart die Zwischenrufe-Datei als `.md` im Projektstamm anlegen und in einem Editor öffnen, in den der Nutzer schreiben kann (macOS: `open -a TextEdit "<voller Pfad>"`, nie in einem reinen Lese-Viewer wie dem cmux-Markdown-Tab), nie als RTF-Eingang; sie ist bis zum nächsten Handoff der einzige Eingang. Nur gespeicherte Ergänzungen lesen; Antworten in dieselbe Markdown-Datei anhängen, mit `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` plus leerer `>>>`-Zeile. Bei ungespeichertem oder unbekanntem Editorstand das Anhängen zurückstellen; nie selbst speichern oder schließen. Nach HF-07.
-
 <!-- rule:CLA-03 -->
 ## Cachefakten und Grenzen
 
@@ -34,7 +30,7 @@ Quellen: [Claude-Code-Prompt-Caching](https://code.claude.com/docs/en/prompt-cac
 
 Schreibe vor Komprimierung, Modellwechsel oder Ende eines langen Laufs das neue Handoff und prüfe es auf dem Datenträger. Erhalte die vollständige Nutzersammlung, nenne versionsgebundene Annahmen und trenne veröffentlichte Plattformfakten von aktuellen Sitzungsmesswerten.
 
-Claude-Sessions laufen lang und verlieren den Anfrage-Stempel leicht: Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date` (HF-09), auch tief in einer Welle.
+Nach einer Kompaktierung fehlt der Skilltext oft im Kontext: `SKILL.md` erneut lesen und mit der Zwischenrufe-Schleife weitermachen. Die optionalen [Hooks](../templates/hooks/README.de.md) legen Uhrzeit und ungelesene Zwischenrufe bei jedem Aufwachen vor, unabhängig vom Kontext.
 
 <!-- rule:CLA-05 -->
 ## Richtig kompaktieren: eine Sitzung statt vieler

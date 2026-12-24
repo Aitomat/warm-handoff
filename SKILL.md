@@ -5,62 +5,55 @@ description: Handoff, Welle (work wave), Zwischenrufe (interjections) and safe r
 
 # Warm Handoff
 
-Compact entry: read only the reference the current step needs; use the separately installed `warm-handoff-full` for teaching or audits.
+## Every turn
 
-## Standing rules (every turn, not once)
+1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`.
+2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up:
+   - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report.
+   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). Exit 3 means something arrived since the read: read again, extend the answer, retry.
+   - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
-1. The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"` — never estimated, also after interjections (HF-09); a `UserPromptSubmit` hook may supply it.
-2. Read only saved state; Cmd-S releases saved input within existing authorization. Never touch unsaved editor input.
-3. Never overwrite an answered handoff; never `rm` — archive with `mv`.
-4. Every document starts with its own absolute path as the first line, then its as-of date.
-5. A handoff records intent; it grants no permission the user did not give.
+   The script (in the skill directory) writes "AB HIER NEUE ZWISCHENRUFE" and `>>>`; never write replies or markers into the file by hand.
+3. **Saved state counts.** Cmd-S releases input within the existing authorization. Leave the user's open documents alone; only `antworten` saves and closes exactly the interjections file, so typed text survives. Saving wakes nothing: no file watchers.
+4. **Lose nothing.** Never overwrite an answered handoff; archive with `mv` instead of `rm`.
+5. **Head of every document:** line 1 its own absolute path, line 2 the as-of time from `date`.
+6. **A handoff records intent** and grants no permission.
 
 <!-- rule:WH-01 -->
 ## 1. Establish scope
 
-Read `AGENTS.md` (the one file for all agents) first; treat the latest saved handoff and later messages as one ordered input stream. Identify named source and feedback files; record authorized scope, prohibited actions, file ownership, and required evidence. Select one host adapter: [Codex](references/codex.md) or [Claude Code](references/claude-code.md); keep the core rules provider-neutral.
+Read `AGENTS.md`, then the latest saved handoff and all later messages as one ordered input stream. Record authorized scope, prohibitions, file ownership and required evidence. Load exactly one adapter: [Codex](references/codex.md) or [Claude Code](references/claude-code.md).
 
 <!-- rule:WH-02 -->
 ## 2. Resume without loss
 
-Read the complete saved source, including embedded user text. Keep user originals verbatim; answers go in separate sections. Compare late additions before acting. Verify claims from files, Git, tests, or other direct evidence; label the rest unknown.
-
-Three stop rules when you write a handoff:
-
-1. **Open the reference first.** Read [handoff format](references/handoff-format.md) in full (document contract, mandatory section order). "I know the format" does not count.
-2. **Read the predecessor unfiltered,** first line to last. Never truncate, grep only for answer markers, or filter to save tokens.
-3. **Do not wait, close out.** Never hold a wave open for one more agent report; outstanding reports go under "Running and pending".
+Read the saved source in full, first line to last, unfiltered. User text stays verbatim; interpretation and answers stand apart. Verify completion claims against files, Git and tests; the rest is unknown.
 
 <!-- rule:WH-03 -->
-## 3. Work inside authorization
+## 3. Run a wave
 
-Honor user rules; record host conflicts. Reserve a project-wide wave number (WV-01). Finish authorized work; give workers exclusive paths and acceptance criteria in host limits. Optional guardians; serialize shared resources. Answer questions promptly (chat/inbox); late input as addendum/follow-up; keep a small-task lane (WV-13).
+Before planning or starting, read [wave execution](references/wave-execution.md); for model choice, [model routing](references/model-routing.md). Always:
 
-One foreground build, locked by project test script. Smoke-test before workers; final builds reach tests. Changes invalidate affected checks. Fresh capacity gates workers (WV-14); required blind reviews gate completion (WV-15). After three failures at the same obstacle, stop: no fourth attempt. Mark blocked: evidence, graded hypotheses, next measurement. Lead decides next action (WV-17).
-### Tempo
-Measure time to accepted change: lock wait, build, tests, rework. Missing values are unknown. Fix the largest proven bottleneck with the smallest complete change. Compare like tasks and acceptance before/after; end extra checks when acceptance and mandatory checks pass without relevant findings (WV-18).
-
-Details: [wave execution](references/wave-execution.md), [model routing](references/model-routing.md), [evidence scope](references/evidence-scope.md).
+- Answer the user's questions at once, in the chat and in the interjections file.
+- **Bundle new wishes (WV-13).** Collect small ones; from 3–5 items one agent takes them together as soon as a slot is free, repeatedly within a wave. Separate agents only for large topics. Near the end of a wave, and for very large wishes: the collection file for the next wave. At once and alone only if the user cannot continue working, data loss threatens, or they say "now" ("sofort").
+- Every worker has exclusive paths and acceptance criteria; one build at a time.
+- After three failures at the same obstacle, stop and report with evidence (WV-17).
 
 <!-- rule:WH-04 -->
-## 4. Preserve document safety
+## 4. Documents
 
-Write a new Markdown source and, on macOS when requested, a new editable RTF twin — exclusively via `scripts/handoff-rtf.sh` from the skill directory; read [RTF on macOS](references/rtf-macos.md) before rendering or opening documents. Verify plain-text roundtrip and link fields. Text behind `>>>` stays black on gold at 18 pt.
-
-Create a new handoff directly in the project's archive folder and never move it — a move breaks paths it was linked under. RTFs stay there for good (HF-10). After changing a document the user may have open, close and reopen it — only if no unsaved input.
-
-Until wave start the handoff footer is the only inbox. At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it stays the only inbox until the next handoff. Append replies there with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append. Follow HF-07.
+- **One inbox:** the handoff footer until wave start, then the interjections file. Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.md "Title"`.
+- **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full. The file is created directly in the archive folder and stays there.
+- **RTF twin:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.
 
 <!-- rule:WH-05 -->
-## 5. Use optional helpers deliberately
+## 5. Optional helpers
 
-[Context Mode](references/context-mode.md) can reduce large command and file output. Never install it without permission. Compaction, cron wake-up, status line: [Claude Code](references/claude-code.md).
+Set up only with permission: [hooks](templates/hooks/README.md) that present unread interjections and remind about open ones, and [Context Mode](references/context-mode.md) for large output.
 
 <!-- rule:WH-06 -->
-## 6. Close with evidence
+## 6. Close
 
-Before completion, reread the feedback source, inspect status, run the required targeted checks, and confirm only owned paths changed. Report done, pending, and running work with evidence and the next action. Write the durable report before the short chat response; take every timestamp from `date`.
+Reread the inbox, run the required checks, confirm only owned paths changed. Then write the report: done, pending, running, each with evidence ([evidence scope](references/evidence-scope.md)) and the next step.
 
-On every main-session wake-up (worker notification, timer, resumed turn) compare the interjections file's mtime with the last read: changed — read the saved additions before acting; unchanged — leave it closed. Never watch the file: a save is not a request and must wake nothing.
-
-Clean wave (workers done, blind review passed, full suite green): build, install, publish, write the handoff — no question. Red tests, unresolved findings, or blocked workers: name the gap and propose the next step.
+Clean wave (all workers done, blind review passed, full suite green): build, install, publish and write the handoff without asking, as far as authorized. Outstanding agent reports go under "Running and pending". On red tests, an unresolved finding or a blocked worker, name the gap and propose the next step.

@@ -1,8 +1,8 @@
 # Claude-Arbeitsablauf vor W53 — historische Quelle
 
 Der folgende historische Text bleibt als Herkunftsbeleg erhalten. Aktuelle Handlungsanweisungen stehen in
-[Claude Code](claude-code.de.md), [Handoff-Format](handoff-format.de.md) und
-[RTF/TextEdit](rtf-macos.de.md). Historische Kommandos und Preisangaben sind keine aktuelle Autorisierung.
+[Claude Code](../../references/claude-code.de.md), [Handoff-Format](../../references/handoff-format.de.md) und
+[RTF/TextEdit](../../references/rtf-macos.de.md). Historische Kommandos und Preisangaben sind keine aktuelle Autorisierung.
 
 ---
 name: warm-handoff
@@ -296,7 +296,7 @@ landeten. Bis diese Zeile existiert, ist die Frage offen; sie wird gemessen, nic
 | 28 | 2 Themen-Wächter **nach DATEIEN geschnitten** + Merge + Skill-Agent, 11 Aufträge + Skill | 33 | 1.080k | 5 | 57 min |
 
 Vollständiger Rechenweg, Normierung je Auftrag und alle Prozentzahlen:
-**[`docs/evidenz.md`](docs/evidenz.md)**. Kurzfassung: gegen Welle 22 — dieselbe App,
+**[`docs/evidenz.md`](../evidenz.md)**. Kurzfassung: gegen Welle 22 — dieselbe App,
 derselbe Nutzer, nur ohne Wächter-Struktur — sind **43–50 % der Anfragen und 43–48 % des
 Hauptkontext-Äquivalents** gespart; je Auftrag gerechnet (W22 erledigte 7 Aufträge, W25–W28
 je 15–19) sind es **73–79 %**. Daher „spart bis zu 70 %" — konservativ gelesen.

@@ -16,10 +16,6 @@ Write required plans and reports before claiming completion. Verify persisted fi
 
 For every RTF handoff, invoke `scripts/handoff-rtf.sh SOURCE NEW_OUTPUT` from the skill directory; follow [RTF safety](rtf-macos.md). Never generate the final RTF directly with `textutil`: it is only a reader/verification tool in this workflow.
 
-Worker briefs keep applicable user rules binding; a lead must not silently disable them. Record any conflict with host permissions. Wave numbers share one project-wide sequence across hosts; reserve the next unused number in the saved plan (WV-01).
-
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
-
 <!-- rule:CDX-03 -->
 ## Agents and guardian mode
 

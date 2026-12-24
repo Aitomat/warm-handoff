@@ -17,7 +17,7 @@ The advantage: **the human stays creative while the agents work.** He can keep t
 
 1. **Questions first.** The lead filters the user's new questions out of the answered handoff and answers what it can at once, in the chat and as a copy in the interjections file, in parallel with the wave start. Deeper answers follow from the topic agents. Questions answered hours later are questions already forgotten.
 2. **Late ideas still land.** An interjection for an assignment that has not started yet goes into its brief as an addendum; one for a running assignment becomes a follow-up.
-3. **Small things do not wait.** One of the parallel agent slots works only through small tasks, one after another, while the long, hard topics start first on the others.
+3. **Small things are bundled.** From three to five small wishes one agent takes them together, repeatedly within a wave; large topics get their own. Near the end of a wave the lead collects for the next one.
 4. **Every new request is stamped.** Each first reply starts with `Name, DD.MM.YYYY-HH:MM` from the system clock, so the user can see when work started and count his requests.
 
 ## Adaptive waves and blind acceptance
@@ -74,9 +74,9 @@ RTF support is optional and macOS-only. It needs Bash, Python 3, and `textutil`:
 
 Generate requested handoff RTFs exclusively with `scripts/handoff-rtf.sh`, using absolute source/output paths and a new output filename. Text behind `>>>` stays black on gold at 18 pt. See [RTF safety](references/rtf-macos.md) for control words, answer boundaries, and verification limits.
 
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
+Create, read, answer and check the interjections file only with [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu` new, `lesen` read, `antworten` reply, `pruefen` check). It shows everything new, aborts if something arrived between read and reply, and writes the end marker itself. Rules: HF-07 in [handoff format](references/handoff-format.md). Optional for Claude Code: [two hooks](templates/hooks/README.md) that present unread input and remind about open items.
 
-Cmd-S releases saved input within existing authorization. Keep exactly one active Zwischenrufe inbox (handoff footer or agreed file); the other only links to it. Archive answered handoffs in the project's `handoff-archiv/` with `mv`, never `rm`; do not move the active input file. **New handoffs are created directly in `handoff-archiv/` (user, 2026-09-16 20:19).** Do not create them in the project root and move them later — every move changes the path the document has already been linked under. So write `<project>/handoff-archiv/_handoff-<project>-<date>-<id>.md` and `.rtf` from the start (`mkdir -p` the folder if missing). The user deletes there himself what he does not need; he no longer has to move anything. **The Zwischenrufe file stays in the project root** — he clears that one by hand. Run the tests below from the repository checkout; tests are not included in installed packages.
+Cmd-S releases saved input within existing authorization. New handoffs are created directly in `<project>/handoff-archiv/` and stay there; the interjections file lives in the project root. Run the tests below from the repository checkout; installed packages contain no tests.
 
 ```sh
 scripts/handoff-rtf.sh /project/docs/handoff.md /project/handoff.rtf --project-root /project

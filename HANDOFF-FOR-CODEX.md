@@ -80,9 +80,7 @@ swallowed answers.
 report: write the handoff, open it, push, report. Outstanding reports belong
 under "running and pending"; they do not hold up completion.
 
-At wave start, create the interjections file as `.md` in the project root and open it in an editor the user can type into (on macOS: `open -g -a TextEdit "<full path>"`, never a read-only viewer such as a cmux markdown tab), never as an RTF inbox; it is the only inbox until the next handoff. Read only saved additions; append replies in that same Markdown file with `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>`, and `AB HIER NEUE ZWISCHENRUFE` plus an empty `>>>` line. If the editor has unsaved input or its state is unknown, defer the append; never save or close it. Follow HF-07.
-
-Worker briefs keep applicable user rules binding; a lead must not silently disable them. Record any conflict with host permissions. Wave numbers share one project-wide sequence across hosts; reserve the next unused number in the saved plan (WV-01).
+Create, read, answer and check the interjections file only with [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu` new, `lesen` read, `antworten` reply, `pruefen` check). It shows everything new, aborts if something arrived between read and reply, and writes the end marker itself. Rules: HF-07 in [handoff format](references/handoff-format.md).
 
 ## 3. The four scripts
 
@@ -94,10 +92,6 @@ Always use them; never rebuild them by hand.
 | [`handoff-inputs.py`](scripts/handoff-inputs.py) | Snapshot of the saved sources with hash and timestamp before reading and writing | `python3 scripts/handoff-inputs.py …` |
 | [`handoff-pruefen.py`](scripts/handoff-pruefen.py) | **Required before and after rendering:** path and as-of lines, revision ID in the title, copy line, self-references in the header, HF-06 section order; with an RTF twin also its header | `python3 scripts/handoff-pruefen.py docs/handoff-new.md` |
 | [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Required step before finalizing:** requires the immediate predecessor's final collection footer verbatim, checks the reference to its answer fields, and reports answers repeated verbatim (HF-08) | `scripts/sammlung-pruefen.sh docs/handoff-new.md [prev.rtf]` — pass answered predecessors as the saved RTF |
-
-For the open Zwischenrufe file also use
-[`zwischenrufe-antwort.sh`](scripts/zwischenrufe-antwort.sh): **append only**,
-never write into the middle, never close it unasked.
 
 `sammlung-pruefen.sh` is a heuristic, not a completeness proof. Reconcile answers
 outside recognized sections point by point as well.
