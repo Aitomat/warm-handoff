@@ -12,6 +12,7 @@ Read `SKILL.md` in full; its six turn rules, its sections and the references the
 | Interjections file, section order, verbatim input, archive, test list | `references/handoff-format.md` (HF) |
 | Plan, builds, starts, bundling of new wishes, blind acceptance, closing | `references/wave-execution.md` (WV) |
 | Models, effort, quota | `references/model-routing.md` (MR) |
+| Marked pictures and review film | `references/visual-review.md` (VR) |
 | RTF generation and opening documents | `references/rtf-macos.md` (RT) |
 
 ## Changing the skill

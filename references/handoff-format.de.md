@@ -45,7 +45,7 @@ Vor dem Schreiben den Vorgänger von der ersten bis zur letzten Zeile lesen, gro
 7. Sammlung des Nutzers, wörtlich, nach Quelle getrennt, nur neue Eingaben (HF-08)
 8. Was ich daraus gemacht habe
 9. Entscheidungen und Fragen mit `>>>Userantwort:`
-10. Testliste mit `>>>Userantwort:` je Punkt (HF-11)
+10. Testliste mit `>>>Userantwort:` je Punkt (HF-11), Film oben (HF-12)
 11. Der rote Faden
 12. Kurz-Roadmap
 13. Messung der Welle
@@ -114,5 +114,10 @@ Ein Prüf-Agent sortiert die Tests vor; die Fragen bleiben unverändert im Hando
 - **C, belegt:** benannter Test oder geprüftes Bild; keine Aktion.
 
 Im Zweifel A. Oben stehen Zahl je Gruppe und geschätzte Zeit. Prüfwerkzeuge ergänzen dem Prüfling nichts; fehlende Teile sind ein Befund. Die echte App des Nutzers bleibt ohne Computersteuerung. Die Vorab-Abnahme ist ein Begleitdokument mit eigenem RTF-Zwilling.
+
+<!-- rule:HF-12 -->
+## Film für die Sichttests
+
+Ab etwa vier Tests in Gruppe B steht oben in der Testliste ein Film aus den markierten Bildern: absoluter Pfad, Länge, Bilderordner, dann das gemeinsame Antwortfeld „nur Abweichungen“. Jede Nummer im Film steht auch in der Testliste, mit ihrem Beleg (bedient oder gerendert). Ohne Antwort bleibt ein Test unbestätigt. Erzeugen und Datenschutzprüfung: [Sichtprüfung](visual-review.de.md).
 
 Siehe [Wellen-Ausführung](wave-execution.de.md), [Beleggrenzen](evidence-scope.de.md) und [RTF unter macOS](rtf-macos.de.md).

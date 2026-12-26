@@ -1,0 +1,28 @@
+{
+  "language": "de",
+  "source": "source",
+  "output": "markiert",
+  "title": "Drei Tests zum Ansehen",
+  "subtitle": "Anhalten und sagen, was auffällt",
+  "color": "#FF1493",
+  "images": [
+    {
+      "file": "window-button-cut-off.png",
+      "text": "Der Knopf ist rechts abgeschnitten",
+      "boxes": [[530, 205, 110, 54]],
+      "output": "01-speichern-knopf-abgeschnitten.png"
+    },
+    {
+      "file": "window-button-complete.png",
+      "text": "Nach der Korrektur ist der Knopf vollständig",
+      "boxes": [[425, 205, 180, 54]],
+      "output": "02-speichern-knopf-vollstaendig.png"
+    },
+    {
+      "file": "window-large-list.png",
+      "text": "Der Wert von Eintrag 7 ist 330",
+      "boxes": [[1340, 452, 90, 62]],
+      "output": "03-grosse-liste-wert.png"
+    }
+  ]
+}

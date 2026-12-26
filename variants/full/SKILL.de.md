@@ -55,6 +55,7 @@ Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) les
 
 - **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach die Zwischenrufe-Datei. Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.md "Titel"`. Zwei parallele Eingänge verlieren Antworten.
 - **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen, dort steht die 17-teilige Abschnittsfolge. Die Datei entsteht direkt im Archivordner und bleibt dort, damit verlinkte Pfade halten.
+- **Sichttests:** selbst testen, dann markierte Bilder oder einen Film zeigen ([Sichtprüfung](references/visual-review.de.md)).
 - **RTF-Zwilling:** Markdown ist die Quelle, das RTF das Antwortdokument des Nutzers. Nur mit `scripts/handoff-rtf.sh` erzeugen; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen. Rendererprüfung, Tippen in TextEdit und Einfügen in fremde Apps sind drei getrennte Belege.
 
 <!-- rule:WH-05 -->

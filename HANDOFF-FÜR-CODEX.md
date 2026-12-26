@@ -126,6 +126,9 @@ antwortet**. Vollständig in [RTF unter macOS](references/rtf-macos.de.md).
 - `handoff-pruefen.py` und `sammlung-pruefen.sh` gelaufen und sauber.
 - Alle Quellen erneut auf Nachträge geprüft, Originale Punkt für Punkt abgeglichen.
 - Lokale Links geprüft; echte Commit-/Push-Belege im Bericht, keine erfundenen Hashes.
+- Sichttests selbst ausgeführt, markierte Bilder in einem Ordner, Film und Länge
+  oben in der Testliste, private Inhalte geprüft, Gerendertes nie als geprüft
+  ausgegeben (HF-12, [Sichtprüfung](references/visual-review.de.md)).
 - Nur eigene Pfade geändert.
 - Bei Wellenarbeit: eigene Warteschleifen und Hintergrundprozesse beendet, teure
   Builds hinter dem gemeinsamen Projekt-Lock, ein Build je Themen-Wächter ganz am

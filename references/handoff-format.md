@@ -45,7 +45,7 @@ Before writing, read the predecessor from first line to last, large files in blo
 7. User collection, verbatim, separated by source, new input only (HF-08)
 8. What I made of it
 9. Decisions and questions with `>>>User answer:`
-10. Test list with `>>>User answer:` per item (HF-11)
+10. Test list with `>>>User answer:` per item (HF-11), film on top (HF-12)
 11. The through-line
 12. Short roadmap
 13. Measurement of the wave
@@ -114,5 +114,10 @@ A checking agent pre-sorts the tests; the questions stay unchanged in the handof
 - **C, proven:** named test or checked picture; no action.
 
 When in doubt, A. The number per group and the estimated time go on top. Checking tools add nothing to the subject; missing parts are a finding. The user's real app stays free of computer control. The pre-acceptance is a companion document with its own RTF twin.
+
+<!-- rule:HF-12 -->
+## Film for the visual tests
+
+From about four tests in group B, one film of the marked pictures stands at the top of the test list: absolute path, length, picture folder, then the shared answer field "deviations only". Every number in the film exists in the test list, with its evidence (operated or rendered). Without an answer a test stays unconfirmed. Creation and privacy check: [visual review](visual-review.md).
 
 See [wave execution](wave-execution.md), [evidence scope](evidence-scope.md) and [RTF on macOS](rtf-macos.md).

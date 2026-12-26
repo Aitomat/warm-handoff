@@ -1,2 +1,5 @@
 drehbuch-video-DE.md
 .DS_Store
+examples/visual-review/marked/
+examples/visual-review/markiert/
+examples/visual-review/*.mp4

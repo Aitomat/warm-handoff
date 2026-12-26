@@ -44,6 +44,7 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 
 - **One inbox:** the handoff footer until wave start, then the interjections file. Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.md "Title"`.
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full. The file is created directly in the archive folder and stays there.
+- **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
 - **RTF twin:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.
 
 <!-- rule:WH-05 -->

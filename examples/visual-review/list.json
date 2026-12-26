@@ -1,0 +1,28 @@
+{
+  "language": "en",
+  "source": "source",
+  "output": "marked",
+  "title": "Review of three tests",
+  "subtitle": "Pause and say what you notice",
+  "color": "#FF1493",
+  "images": [
+    {
+      "file": "window-button-cut-off.png",
+      "text": "the Save button is cut off at the right edge",
+      "boxes": [[530, 205, 110, 54]],
+      "output": "01-save-button-cut-off.png"
+    },
+    {
+      "file": "window-button-complete.png",
+      "text": "after the fix the button is complete",
+      "boxes": [[425, 205, 180, 54]],
+      "output": "02-save-button-complete.png"
+    },
+    {
+      "file": "window-large-list.png",
+      "text": "the value of entry 7 is 330",
+      "boxes": [[1340, 452, 90, 62]],
+      "output": "03-large-list-value.png"
+    }
+  ]
+}

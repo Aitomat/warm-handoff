@@ -20,6 +20,16 @@ The advantage: **the human stays creative while the agents work.** He can keep t
 3. **Small things are bundled.** From three to five small wishes one agent takes them together, repeatedly within a wave; large topics get their own. Near the end of a wave the lead collects for the next one.
 4. **Every new request is stamped.** Each first reply starts with `Name, DD.MM.YYYY-HH:MM` from the system clock, so the user can see when work started and count his requests.
 
+## Watch instead of testing step by step
+
+The agent runs the visual tests itself and hands over pictures with a number, a frame, an arrow and one sentence ("Look here: …"), joined into one film. You watch, pause and mention only what you notice; a time list beside the film tells the agent which test you mean. Colour, font and texts are adjustable. The scripts need macOS and `ffmpeg`. See [visual review](references/visual-review.md) and the [invented example](examples/visual-review/):
+
+<img src="examples/visual-review/example-en.png" alt="Drawn sample window with a cut-off button, marked with number, sentence, frame and arrow" width="640">
+
+```sh
+scripts/review-video.sh examples/visual-review/list.json examples/visual-review/review.mp4
+```
+
 ## Adaptive waves and blind acceptance
 
 More workers are a measurable trial goal. Before every start, the lead or integrator checks actual host slots, exclusive ownership and fresh load, memory and swap readings. Only fully clear gates allow one more worker; one build at a time remains. Day/night budgets are not host slots, and a timeout never grants a start.
@@ -159,6 +169,7 @@ Read the applicable AGENTS.md files and the complete saved handoff at <ABSOLUTE_
 - [Handoff format](references/handoff-format.md)
 - [Authorized work waves](references/wave-execution.md)
 - [RTF on macOS](references/rtf-macos.md)
+- [Visual review: pictures and film](references/visual-review.md)
 - [Optional Context Mode](references/context-mode.md)
 - [Claude Code adapter](references/claude-code.md)
 - [Model routing](references/model-routing.md)

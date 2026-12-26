@@ -20,6 +20,16 @@ Der Vorteil: **Der Mensch bleibt kreativ, während die Agenten arbeiten.** Er ka
 3. **Kleines wird gebündelt.** Ab drei bis fünf kleinen Wünschen übernimmt sie ein Agent zusammen, auch mehrmals je Welle; große Themen bekommen einen eigenen. Gegen Wellenende sammelt der Chef für die nächste Welle.
 4. **Jede neue Anfrage trägt einen Stempel.** Jede erste Antwort beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus der Systemuhr; so sieht der Nutzer, wann die Arbeit begann, und kann seine Anfragen zählen.
 
+## Ansehen statt Schritt für Schritt testen
+
+Der Agent führt die Sichttests selbst aus und übergibt Bilder mit Nummer, Rahmen, Pfeil und einem Satz („Hier schauen: …“), zusammengefügt zu einem Film. Du schaust, hältst an und nennst nur, was dir auffällt; eine Zeitliste neben dem Film sagt dem Agenten, welchen Test du meinst. Farbe, Schrift und Texte sind einstellbar. Die Skripte brauchen macOS und `ffmpeg`. Siehe [Sichtprüfung](references/visual-review.de.md) und das [erfundene Beispiel](examples/visual-review/):
+
+<img src="examples/visual-review/example-de.png" alt="Gezeichnetes Beispielfenster mit abgeschnittenem Knopf, markiert mit Nummer, Satz, Rahmen und Pfeil" width="640">
+
+```sh
+scripts/review-video.sh examples/visual-review/list.de.json examples/visual-review/ansehen.mp4
+```
+
 ## Dynamische Wellen und blinde Abnahme
 
 Mehr Agenten sind ein messbarer Erprobungswunsch. Vor jedem Start prüfen Chef oder Integrator echte Hostplätze, freien Dateibesitz und aktuelle Last-/Speicher-/Swapwerte. Nur vollständig freie Gates erlauben einen weiteren Arbeiter; ein Bau gleichzeitig bleibt. Tag-/Nachtbudgets sind keine Hostplätze, ein Zeitlimit gibt keinen Start frei.
@@ -159,6 +169,7 @@ Lies die geltenden AGENTS.md-Dateien und das vollständige gespeicherte Handoff 
 - [Handoff-Format](references/handoff-format.de.md)
 - [Autorisierte Arbeitswellen](references/wave-execution.de.md)
 - [RTF unter macOS](references/rtf-macos.de.md)
+- [Sichtprüfung: Bilder und Film](references/visual-review.de.md)
 - [Optionaler Context Mode](references/context-mode.de.md)
 - [Claude-Code-Adapter](references/claude-code.de.md)
 - [Modellrouting](references/model-routing.de.md)

@@ -121,6 +121,9 @@ Full detail in [RTF on macOS](references/rtf-macos.md).
 - `handoff-pruefen.py` and `sammlung-pruefen.sh` have run and are clean.
 - All sources rechecked for late additions; originals reconciled point by point.
 - Local links checked; real commit/push evidence in the report, no invented hashes.
+- Visual tests run by yourself, marked pictures in one folder, film and length on
+  top of the test list, private content checked, rendered never called tested
+  (HF-12, [visual review](references/visual-review.md)).
 - Only owned paths changed.
 - For wave work: own wait loops and background processes ended, expensive builds
   behind the shared project lock, one build per topic guardian at the very end.
