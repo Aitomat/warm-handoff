@@ -1,6 +1,6 @@
 # Autorisierte Arbeitswellen
 
-Reihenfolge einer Welle: Plan (WV-01) → Vorflug (WV-09) → Starts (WV-10, WV-14) → neue Wünsche (WV-13) → Abnahme (WV-15) → Abschluss (WV-12, WV-20). Grenzwerte, die das Projekt festlegt, gehen vor.
+Reihenfolge einer Welle: Plan (WV-01) → Vorflug (WV-09) → Starts (WV-10, WV-14) → neue Wünsche (WV-13) → Abnahme (WV-15) → Abschluss (WV-12, WV-20, WV-21). Grenzwerte, die das Projekt festlegt, gehen vor.
 
 <!-- rule:WV-01 -->
 ## Autorisierung und Plan
@@ -184,5 +184,15 @@ Folgeaufträge mit Abhängigkeiten vor dem Start speichern. Der Kettenstarter le
 - **Vollständiger Brief:** absolute Arbeits-, Lese-, Schreib- und Berichtspfade auch in fremden Repositories, Werkzeuge, Rechte, Modell und Effort, Verbote, Abnahme. Zugangsbedarf nennen, keine Zugangsdaten.
 
 Status und Belege gelten je Lauf, Auftrag und Versuch.
+
+<!-- rule:WV-21 -->
+## Arbeit, die auf GitHub zählt
+
+GitHub zählt einen Commit im Profil erst, wenn er im Hauptzweig des Projekts liegt und die Autor-Adresse zum Konto gehört. Commits auf Arbeitszweigen bleiben unsichtbar, bis sie eingemischt sind; danach erscheinen sie an ihrem ursprünglichen Tag.
+
+- **Nach jedem geprüften Zwischenstand** und vor jedem Handoff die Arbeitszweige in den Hauptzweig bringen und pushen, soweit freigegeben. Nicht auf die Veröffentlichung am Wellenende warten.
+- **Am Tagesende prüfen** und die Zahl melden: `git fetch`, dann `git log origin/HAUPTZWEIG --since="JJJJ-MM-TT 00:00" --oneline | wc -l` gegen dieselbe Zählung mit `--all`. Eine große Lücke heißt, dass fertige Arbeit auf Zweigen festhängt.
+- Alle Projekte des Vorhabens einbeziehen, auch Website, Plugin und Skill.
+- Ungeprüftes oder Privates bleibt auf seinem Zweig. Commits nie aufteilen oder erfinden, um die Zahl zu erhöhen.
 
 Siehe [Codex](codex.de.md), [Claude Code](claude-code.de.md), [Modellrouting](model-routing.de.md) und [Beleggrenzen](evidence-scope.de.md).

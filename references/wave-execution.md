@@ -1,6 +1,6 @@
 # Authorized Work Waves
 
-Order of a wave: plan (WV-01) → preflight (WV-09) → starts (WV-10, WV-14) → new wishes (WV-13) → acceptance (WV-15) → closing (WV-12, WV-20). Limits set by the project take precedence.
+Order of a wave: plan (WV-01) → preflight (WV-09) → starts (WV-10, WV-14) → new wishes (WV-13) → acceptance (WV-15) → closing (WV-12, WV-20, WV-21). Limits set by the project take precedence.
 
 <!-- rule:WV-01 -->
 ## Authorization and plan
@@ -184,5 +184,15 @@ Save follow-up assignments with their dependencies before the start. The chain s
 - **Complete brief:** absolute work, read, write and report paths, also in foreign repositories, tools, permissions, model and effort, prohibitions, acceptance. Name access needs, never credentials.
 
 Status and evidence are bound to run, assignment and attempt.
+
+<!-- rule:WV-21 -->
+## Work that counts on GitHub
+
+GitHub counts a commit on the profile only once it is on the repository's default branch and its author e-mail belongs to the account. Commits on work branches stay invisible until they are merged; then they appear on their original date.
+
+- **After every tested intermediate state** and before every handoff, bring the work branches into the default branch and push, as far as authorized. Do not wait for the release at the end of the wave.
+- **Check at the end of the day** and report the number: `git fetch`, then `git log origin/DEFAULT --since="YYYY-MM-DD 00:00" --oneline | wc -l` against the same count with `--all`. A large gap means finished work is stuck on branches.
+- Cover every repository of the project, including website, plugin and skill.
+- Untested or private work stays on its branch. Never split or invent commits to raise the number.
 
 See [Codex](codex.md), [Claude Code](claude-code.md), [model routing](model-routing.md) and [evidence scope](evidence-scope.md).
