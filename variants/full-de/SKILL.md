@@ -12,7 +12,8 @@ Diese Variante führt ein und dient der Prüfung; für Routinerunden ist `warm-h
 1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`. Der Nutzer erkennt daran den Start und zählt seine Anfragen.
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen, auch durch Agentenmeldung oder Wecker:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest. Es zeigt alles Neue, auch Text weiter oben, und merkt sich den Stand.
-   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Exit 3 heißt: Es wurde keine Antwort geschrieben, meist weil seit dem Lesen etwas dazukam. Erneut lesen, Antwort ergänzen, wiederholen.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--offen OFFEN.md]`. Exit 3 heißt: Es wurde keine Antwort geschrieben, meist weil seit dem Lesen etwas dazukam. Erneut lesen, Antwort ergänzen, wiederholen.
+   - Unter dem Eingabefeld nur unbeantwortete Fragen an den Nutzer zeigen. Über 12.000 Zeichen läuft `kuerzen` automatisch (HF-07).
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
    Das Skript setzt „AB HIER NEUE ZWISCHENRUFE“ und die leere `>>>`-Zeile. Von Hand geschriebene Marken sind die häufigste Ursache verlorener Zwischenrufe.

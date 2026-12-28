@@ -69,11 +69,14 @@ Each wave has one writable RTF in the project root. The user reads and writes in
 | After working through it | `antworten FILE.rtf ANSWER.md` | Save and verify, retain edits in place, reply at the top and reopen (RT-07) |
 | Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
 
+Use `antworten FILE.rtf ANSWER.md --offen OPEN.md` to replace “Offen von dir” below the input field. Give one short question per line. Each gets an answer line. An empty file clears the list. Read new answers with `lesen` before replying (exit 3).
+`kuerzen FILE.rtf [--behalte N]` keeps the newest N pairs (default 2). It runs automatically when the inbox exceeds 12,000 plain-text characters after a reply. Older complete pairs move verbatim to `zwischenrufe-archiv/FILE-archiv.rtf`, newest first. The script backs up the inbox and rereads the archive before shortening. Unsaved or unanswered input blocks shortening (exit 3).
+
 Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
 
 Ongoing `.md` files retain their existing flow with an appended answer, `Neue Zwischenrufe gelesen: ja/nein` and end marker. To migrate, save first and run `umstellen OLD.md NEW.rtf [TITLE]`. The original stays untouched. The RTF contains the previous blocks verbatim, newest first. Continue only there.
 
-- Answer short items at once, sort the rest per WV-13 and say so in the reply. Repeat open questions to the user there until they are answered.
+- Answer short items at once, sort the rest per WV-13 and say so in the reply.
 - Saving is not a request: no file watchers, no save hooks. Reading happens on every wake-up that takes place anyway.
 
 <!-- rule:HF-08 -->

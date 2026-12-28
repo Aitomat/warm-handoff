@@ -541,9 +541,10 @@ def inbox_inline(row):
     return ''.join(parts)
 
 
-def inbox_render(rows, gold, path):
+def inbox_render(rows, gold, path, *, autolink=True):
     body = []
-    rows = [inbox_links(row, path) for row in rows]
+    if autolink:
+        rows = [inbox_links(row, path) for row in rows]
     styles = {'rule': r'\sb360\sa120', 'heading': r'\sb180\b',
               'label': r'\sb140\sa60\b', 'list': r'\li720\fi-360'}
     for i, row in enumerate(rows):

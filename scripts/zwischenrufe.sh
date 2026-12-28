@@ -5,7 +5,8 @@
 #   zwischenrufe.sh umstellen ALT.md NEU.rtf [TITEL]   Markdown übernehmen, Original bleibt
 #   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
 #   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
-#   zwischenrufe.sh antworten DATEI TEXT.md|-    Antwort eintragen, bei Neuem abbrechen
+#   zwischenrufe.sh antworten DATEI TEXT.md|- [--offen OFFEN.md]   Antwort und offene Fragen (RTF)
+#   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N]   ältere Paare archivieren (Vorgabe 2)
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
 # DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
 # Exit: 0 gut · 2 Aufruf/Datei falsch · 3 keine Antwort geschrieben (Neues, nicht gelesen, Editor unklar)
@@ -20,7 +21,7 @@ MARKE='AB HIER NEUE ZWISCHENRUFE'
 # Nur eine Zeile, die allein aus der Marke besteht. Zitiert der Nutzer sie im Satz, zählt sie nicht.
 MARKE_RE="^[[:space:]#*_]*${MARKE}[[:space:]:*_]*\$"
 
-hilfe() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+hilfe() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [ "$#" -ge 2 ] || hilfe
 BEFEHL="$1"; DATEI="$2"; shift 2
 case "$BEFEHL:$DATEI" in
@@ -121,8 +122,18 @@ if [[ "$DATEI" == *.rtf ]]; then
       [ "$#" -eq 0 ] || hilfe
       if [ "$BEFEHL" != pruefen ]; then editor_pruefen "$RTF_STAND"; fi
       ;;
+    kuerzen)
+      if [ "$#" -ne 0 ]; then
+        [ "$#" -eq 2 ] && [ "$1" = --behalte ] && [[ "$2" =~ ^[0-9]+$ ]] || hilfe
+      fi
+      ;;
     antworten)
-      [ "$#" -eq 1 ] || hilfe
+      if [ "$#" -eq 3 ] && [ "$2" = --offen ]; then
+        [ -f "$3" ] || hilfe
+        cat < "$3" > "$TMP/fragen"
+      else
+        [ "$#" -eq 1 ] || hilfe
+      fi
       if [ "$1" = - ]; then cat > "$TMP/antwort"
       else [ -f "$1" ] || hilfe; cat < "$1" > "$TMP/antwort"; fi
       grep -aq '[^[:space:]]' "$TMP/antwort" || hilfe
@@ -151,6 +162,8 @@ _, scripts, action, filename, state, temp, marker, now, *args = sys.argv
 sys.path.insert(0, scripts)
 from handoff_common import publish_new, replace_checked
 from render_rtf import Paragraph, inbox_read, inbox_render, reply_paragraph
+from zwischenrufe_archiv import archive, split_history
+from zwischenrufe_editor import require_saved
 
 path = Path(filename)
 root = Path(state)
@@ -204,9 +217,15 @@ def check_path():
         abort('RTFD mit möglichen Anhängen. Erst prüfen.')
 
 
-def publish(rows, gold, pending='', previous=None):
+def unchanged(previous):
+    check_path()
+    if not path.is_file() or path.read_bytes() != previous:
+        abort('Datei hat sich gerade geändert. Erneut lesen.')
+
+
+def publish(rows, gold, pending='', previous=None, moving=None):
     gold.update(range(4, header_size))
-    data, rows = inbox_render(rows, gold, path)
+    data, rows = inbox_render(rows, gold, path, autolink=moving is None)
     md = ('\n'.join(r.markdown if r.markdown is not None else r.text for r in rows)+'\n').encode()
     # Store display text separately only where it differs from the Markdown.
     # Never reparse an old link against a possibly changed file system.
@@ -223,17 +242,35 @@ def publish(rows, gold, pending='', previous=None):
     if previous is None:
         publish_new(path, data, mode=0o644)
     else:
-        def unchanged():
-            check_path()
-            if not path.is_file() or path.read_bytes() != previous:
-                abort('Datei hat sich gerade geändert. Erneut lesen.')
-        unchanged()
-        replace_checked(backup, previous)
-        replace_checked(path, data, unchanged, mode=0o644)
+        unchanged(previous)
+        # Automatic shortening must not overwrite the pre-reply recovery copy.
+        recovery = root/'vor-kuerzen.rtf' if moving and action == 'antworten' else backup
+        replace_checked(recovery, previous)
+        if moving:
+            verify = archive(path, *moving, now, root, temp, lambda: unchanged(previous))
+
+        def check():
+            if moving:
+                require_saved(path, previous, temp)
+                verify()
+            unchanged(previous)
+        replace_checked(path, data, check, mode=0o644)
     replace_checked(source, md)
     replace_checked(metadata, json.dumps(info, ensure_ascii=False).encode())
     replace_checked(seen, data if not pending else b'')
-    print('angelegt:' if previous is None else 'beantwortet:', path)
+    print('angelegt:' if previous is None else 'gekürzt:' if moving else 'beantwortet:', path)
+    return data, rows
+
+
+def shorten(data, rows, gold, keep, previous_header):
+    active, highlights, moved, archived_gold = split_history(rows, gold, keep)
+    if not moved:
+        return
+    # Refresh the timestamp and upgrade older, shorter input fields.
+    shift = header_size-previous_header
+    highlights = {i+shift for i in highlights if i >= previous_header}
+    active = [active[0], Paragraph('Stand: '+now), *active[2:4], *input_rows, *active[previous_header:]]
+    publish(active, highlights, previous=data, moving=(moved, archived_gold))
 
 
 def load():
@@ -302,10 +339,25 @@ def read_saved(data, old):
     return rows
 
 
+def reminders(remaining):
+    questions = Path(temp)/'fragen'
+    if questions.exists():
+        remaining = [reply_paragraph(line.strip(), path)
+                     for line in questions.read_text().splitlines() if line.strip()]
+    if not remaining:
+        return []
+    rows = [Paragraph('Offen von dir', role='open')]
+    for item in remaining:
+        rows.extend([Paragraph(item.text, item.links, item.markdown, 'question', item.spans),
+                     Paragraph('>>>Userantwort: ', role='slot')])
+    return rows
+
+
 def changes(old, current, previous_gold, pending, previous_header, display):
     # Compare complete paragraphs, including their link targets. Never use a
     # character diff on a long paragraph. The saved version wins every edit.
     gold, quotes, history = set(), [], []
+    remaining = []
     if pending:
         quotes.extend(paragraphs(pending))
         if display:
@@ -313,7 +365,9 @@ def changes(old, current, previous_gold, pending, previous_header, display):
     for op, a, b, c, d in edits(old, current, previous_header):
         if op == 'equal':
             for i in range(a,b):
-                if i >= previous_header:
+                if old[i].role == 'slot':
+                    remaining.append(old[i-1])
+                elif i >= previous_header and old[i].role not in ('open', 'question'):
                     if i in previous_gold:
                         gold.add(len(history))
                     history.append(old[i])
@@ -323,17 +377,23 @@ def changes(old, current, previous_gold, pending, previous_header, display):
                 print('[gelöscht]')
                 show(old[a:b])
             show(current[max(0,c-1):d+1])
+        # Keep the prompt with a filled-in answer even when the reminder
+        # list is replaced. Its surrounding section never becomes history.
+        if op == 'insert' and a and old[a-1].role == 'slot':
+            quotes.append(remaining.pop())
+        elif a < len(old) and old[a].role == 'slot' and c < d:
+            quotes.append(old[a-1])
         for j in range(c,d):
             row = current[j]
             quotes.append(row)
             # Moves from the field go into the new exchange once. Preserve
             # every edit in the history in place as well as quoting it above.
-            if b > previous_header:
+            if b > previous_header and old[b-1].role not in ('open', 'question', 'slot'):
                 gold.add(len(history))
-                history.append(row)
+                history.append(Paragraph(row.text, row.links, role='edit'))
     if display and not pending and old == current:
         print('Keine neuen Zwischenrufe.')
-    return quotes, history, gold
+    return quotes, history, gold, remaining
 
 
 def run():
@@ -347,7 +407,9 @@ def run():
         history, pending = migrate() if action == 'umstellen' else ([], '')
         publish(head(title)+history, set(), pending)
         return
-    data = path.read_bytes() if action == 'pruefen' else (Path(temp)/'jetzt').read_bytes()
+    data = path.read_bytes() if action in ('pruefen', 'kuerzen') else (Path(temp)/'jetzt').read_bytes()
+    if action == 'kuerzen':
+        require_saved(path, data, temp)
     if not source.exists() or not metadata.exists():
         abort('Zustand fehlt. RTF und Zustandsordner prüfen.')
     old, gold, pending, previous_header = load()
@@ -359,6 +421,11 @@ def run():
     read = seen.read_bytes() if seen.exists() else b''
     # TextEdit can rewrite fonts or the colour table on save.
     same = data == read or (read and current == read_saved(read, old))
+    if action == 'kuerzen':
+        if dirty or not same:
+            abort('Zuerst alle Zwischenrufe lesen und beantworten.')
+        shorten(data, old, gold, int(args[1]) if args else 2, previous_header)
+        return
     if action == 'pruefen':
         if dirty and not same:
             abort('Ungelesene Zwischenrufe.', 4)
@@ -370,8 +437,8 @@ def run():
             abort('Leeres Eingabefeld fehlt.', 6)
         print('Alles gelesen und beantwortet, Eingangsmarke steht.')
         return
-    quotes, history, preserved = changes(old, current, gold, pending, previous_header,
-                                         action != 'antworten' or not same)
+    quotes, history, preserved, remaining = changes(
+        old, current, gold, pending, previous_header, action != 'antworten' or not same)
     if action == 'zeigen':
         return
     if action == 'lesen':
@@ -383,16 +450,21 @@ def run():
     answer = (Path(temp)/'antwort').read_text().replace('ZEITMARKE', now)
     if not answer.strip():
         abort('Antwort ist leer.', 2)
-    rows = head(old[2].text)
+    rows = head(old[2].text)+reminders(remaining)
     rows.append(Paragraph('─'*24, role='rule'))
     if quotes:
         rows.append(Paragraph('Dein Zwischenruf', role='label'))
         rows.extend(Paragraph(row.text, row.links, role='quote') for row in quotes)
     rows.append(Paragraph('Antwort · '+now, role='label'))
     rows.extend(reply_paragraph(line, path) for line in answer.removesuffix('\n').split('\n'))
-    rows.append(blank)
+    rows.append(Paragraph('', role='end'))
     highlight = {len(rows)+i for i in preserved}
-    publish(rows+history, highlight, previous=data)
+    saved, rows = publish(rows+history, highlight, previous=data)
+    if sum(len(row.text)+1 for row in rows) > 12000:
+        try:
+            shorten(saved, rows, highlight, 2, header_size)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            abort(f'Antwort eingetragen, Kürzen fehlgeschlagen: {error}', 2)
 
 
 try:
@@ -401,7 +473,7 @@ try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         run()
 except (OSError, ValueError, subprocess.SubprocessError) as error:
-    abort(str(error), 2)
+    abort(str(error), 3 if action == 'kuerzen' else 2)
 PY
   case "$BEFEHL" in
     neu|umstellen) WIEDER_AUF=ja ;;

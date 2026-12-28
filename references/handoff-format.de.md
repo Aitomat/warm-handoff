@@ -69,11 +69,14 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
+`antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` ersetzt „Offen von dir“ unter dem Eingabefeld. Pro Zeile eine kurze Frage mit eigener Antwortzeile. Eine leere Datei leert die Liste. Neue Nutzerantworten vor dem Antworten mit `lesen` abholen (sonst Exit 3).
+`kuerzen DATEI.rtf [--behalte N]` behält die jüngsten N Paare (Vorgabe 2) und läuft automatisch, wenn der reine Text nach einer Antwort 12.000 Zeichen überschreitet. Ältere vollständige Paare wandern wortgleich nach `zwischenrufe-archiv/DATEI-archiv.rtf`, neueste zuerst. Vor dem Kürzen sichert das Skript den Eingang und prüft das zurückgelesene Archiv. Ungesicherte oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
+
 Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
 
 Laufende `.md` behalten den bisherigen Ablauf mit angehängter Antwort, `Neue Zwischenrufe gelesen: ja/nein` und Endmarke. Zur Umstellung zuerst speichern, dann `umstellen ALT.md NEU.rtf [TITEL]`. Die alte Datei bleibt unberührt. Die RTF enthält die bisherigen Blöcke im Wortlaut, neueste zuerst. Nur dort weiterarbeiten.
 
-- Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen. Offene Fragen an den Nutzer dort wiederholen, bis sie beantwortet sind.
+- Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen.
 - Speichern ist keine Anfrage: keine Dateiwächter, keine Speicher-Hooks. Gelesen wird bei jedem ohnehin stattfindenden Aufwachen.
 
 <!-- rule:HF-08 -->

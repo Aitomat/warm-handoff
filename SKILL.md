@@ -8,12 +8,13 @@ description: Handoff, Welle (work wave), Zwischenrufe (interjections) and safe r
 ## Every turn
 
 1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`.
-2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up:
+2. **Interjections loop.** With an active interjections file, on every message and wake-up:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report.
-   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). On exit 3 resolve the cause, reread, update and retry.
+   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md [--offen OPEN.md]`. On exit 3 resolve the cause, reread, update and retry.
+   - List unanswered questions below the field. Above 12,000 characters, `kuerzen` runs automatically (HF-07).
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
-   The script writes "AB HIER NEUE ZWISCHENRUFE" and `>>>`; never write replies or markers into the file by hand.
+   Only the script writes markers and replies.
 3. **Saved state counts.** Cmd-S releases input within the existing authorization. Leave the user's open documents alone; only `antworten` saves and closes exactly the interjections file, so typed text survives. Saving wakes nothing: no file watchers.
 4. **Lose nothing.** Never overwrite an answered handoff; archive with `mv` instead of `rm`.
 5. **Head of every document:** line 1 its own absolute path, line 2 the as-of time from `date`.
