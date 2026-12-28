@@ -6,7 +6,7 @@
 #   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
 #   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
 #   zwischenrufe.sh antworten DATEI TEXT.md|- [--offen OFFEN.md]   Antwort und offene Fragen (RTF)
-#   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N]   ältere Paare archivieren (Vorgabe 2)
+#   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N] [--sofort]   Vorgabe: 3 Paare und 3 Stunden
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
 # DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
 # Exit: 0 gut · 2 Aufruf/Datei falsch · 3 keine Antwort geschrieben (Neues, nicht gelesen, Editor unklar)
@@ -123,9 +123,22 @@ if [[ "$DATEI" == *.rtf ]]; then
       if [ "$BEFEHL" != pruefen ]; then editor_pruefen "$RTF_STAND"; fi
       ;;
     kuerzen)
-      if [ "$#" -ne 0 ]; then
-        [ "$#" -eq 2 ] && [ "$1" = --behalte ] && [[ "$2" =~ ^[0-9]+$ ]] || hilfe
-      fi
+      behalten=""
+      sofort=nein
+      while [ "$#" -gt 0 ]; do
+        case "$1" in
+          --behalte)
+            [ -z "$behalten" ] && [[ "${2-}" =~ ^[0-9]+$ ]] || hilfe
+            behalten="$2"
+            shift 2 ;;
+          --sofort)
+            [ "$sofort" = nein ] || hilfe
+            sofort=ja
+            shift ;;
+          *) hilfe ;;
+        esac
+      done
+      set -- "$behalten" "$sofort"
       ;;
     antworten)
       if [ "$#" -eq 3 ] && [ "$2" = --offen ]; then
@@ -262,8 +275,8 @@ def publish(rows, gold, pending='', previous=None, moving=None):
     return data, rows
 
 
-def shorten(data, rows, gold, keep, previous_header):
-    active, highlights, moved, archived_gold = split_history(rows, gold, keep)
+def shorten(data, rows, gold, previous_header, keep=None, immediate=False):
+    active, highlights, moved, archived_gold = split_history(rows, gold, 3 if keep is None else keep, now, immediate)
     if not moved:
         return
     # Refresh the timestamp and upgrade older, shorter input fields.
@@ -424,7 +437,8 @@ def run():
     if action == 'kuerzen':
         if dirty or not same:
             abort('Zuerst alle Zwischenrufe lesen und beantworten.')
-        shorten(data, old, gold, int(args[1]) if args else 2, previous_header)
+        keep = int(args[0]) if args[0] else None
+        shorten(data, old, gold, previous_header, keep, immediate=args[1] == 'ja')
         return
     if action == 'pruefen':
         if dirty and not same:
@@ -462,7 +476,7 @@ def run():
     saved, rows = publish(rows+history, highlight, previous=data)
     if sum(len(row.text)+1 for row in rows) > 12000:
         try:
-            shorten(saved, rows, highlight, 2, header_size)
+            shorten(saved, rows, highlight, header_size)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             abort(f'Antwort eingetragen, Kürzen fehlgeschlagen: {error}', 2)
 

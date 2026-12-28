@@ -70,7 +70,7 @@ Each wave has one writable RTF in the project root. The user reads and writes in
 | Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
 
 Use `antworten FILE.rtf ANSWER.md --offen OPEN.md` to replace “Offen von dir” below the input field. Give one short question per line. Each gets an answer line. An empty file clears the list. Read new answers with `lesen` before replying (exit 3).
-`kuerzen FILE.rtf [--behalte N]` keeps the newest N pairs (default 2). It runs automatically when the inbox exceeds 12,000 plain-text characters after a reply. Older complete pairs move verbatim to `zwischenrufe-archiv/FILE-archiv.rtf`, newest first. The script backs up the inbox and rereads the archive before shortening. Unsaved or unanswered input blocks shortening (exit 3).
+`kuerzen FILE.rtf [--behalte N] [--sofort]` archives only pairs outside the newest N (default 3) whose verified reply timestamp is readable and over three hours old (`--behalte 0` removes the count limit, `--sofort` skips the wait). It runs automatically when the inbox exceeds 12,000 plain-text characters after a reply. Older complete pairs move verbatim to `zwischenrufe-archiv/FILE-archiv.rtf`, newest first. The script backs up the inbox and rereads the archive before shortening. Unsaved or unanswered input blocks shortening (exit 3).
 
 Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
 

@@ -4,10 +4,15 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 import unittest
 
 from test_zwischenrufe import Basis, HOOK, MARKE
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from render_rtf import Paragraph
+from zwischenrufe_archiv import split_history
 
 
 class RtfTests(Basis):
@@ -415,11 +420,32 @@ exec /usr/bin/textutil "$@"
             self.assertIn(f"Bitte {i}", self.ruf("lesen").stdout)
             self.antwort(f"Ergebnis {i} 🐝\n[Quelle](https://example.org/{i})")
 
+    def test_kuerzen_zaehlt_nur_die_verifizierte_antwortzeit(self):
+        rows = []
+        for stamp in ("01.01.2026, 00:01", "31.12.2025, 23:59", "31.02.2025, 12:00", "unbekannt"):
+            rows.extend([Paragraph("─", role="rule"), Paragraph("Dein Zwischenruf", role="label"),
+                         Paragraph("Antwort · 01.01.2000, 00:00", role="quote"),
+                         Paragraph("Antwort · " + stamp, role="label"),
+                         Paragraph(stamp, role="reply"), Paragraph("", role="end")])
+
+        def archived(now, immediate=False):
+            return [r.text for r in split_history(rows, set(), 0, now, immediate)[2]
+                    if r.role == "reply"]
+
+        self.assertEqual(archived("01.01.2026, 02:59"), [])
+        self.assertEqual(archived("01.01.2026, 03:00"), ["31.12.2025, 23:59"])
+        self.assertEqual(archived("01.01.2026, 03:00", True),
+                         ["01.01.2026, 00:01", "31.12.2025, 23:59"])
+
     def test_kuerzen_archiviert_ganze_paare_und_ergaenzt_oben(self):
         self.paare(4)
         vorher = self.datei.read_bytes()
         original = self.text()
-        for args, behalten in [((), 2), (("--behalte", "0"), 0)]:
+        for args in [(), ("--behalte", "0")]:
+            self.assertEqual(self.ruf("kuerzen", *args).returncode, 0)
+            self.assertEqual(self.datei.read_bytes(), vorher)
+            self.assertFalse(self.archiv.exists())
+        for args, behalten in [(("--sofort",), 3), (("--behalte", "0", "--sofort"), 0)]:
             lauf = self.ruf("kuerzen", *args)
             self.assertEqual(lauf.returncode, 0, lauf.stderr)
             archiv = subprocess.check_output(["textutil", "-convert", "txt", "-stdout", self.archiv],
@@ -469,7 +495,7 @@ else
 fi
 """)
         fake.chmod(0o755)
-        lauf = self.ruf("kuerzen", "--behalte", "0", ARCHIV=str(self.archiv))
+        lauf = self.ruf("kuerzen", "--behalte", "0", "--sofort", ARCHIV=str(self.archiv))
         self.assertEqual(lauf.returncode, 3, lauf.stderr)
         self.assertIn("Defekt", self.archiv.read_text())
         self.assertEqual(self.datei.read_bytes(), vorher)
@@ -495,7 +521,7 @@ fi
         self.assertEqual(antwort().returncode, 0)
         self.assertNotIn("Format?", self.text())
         self.assertIn("Blau", self.text())
-        self.assertEqual(self.ruf("kuerzen", "--behalte", "0").returncode, 0)
+        self.assertEqual(self.ruf("kuerzen", "--sofort", "--behalte", "0").returncode, 0)
         self.assertEqual(self.text().splitlines()[7:10], ["Offen von dir", "Größe?", ">>>Userantwort: "])
         self.assertIn("Blau", self.archiv.read_text())
         punkte.write_text("")
@@ -518,7 +544,12 @@ fi
         self.ersetze(">>> ", ">>> Weiter")
         self.ruf("lesen")
         self.antwort("Fertig")
-        self.assertEqual(self.text().count("Dein Zwischenruf"), 2)
+        self.assertEqual(self.text().count("Dein Zwischenruf"), 6)
+        self.assertFalse(self.archiv.exists())
+        self.ersetze(">>> ", ">>> Weiter")
+        self.ruf("lesen")
+        self.antwort("Fertig", WARM_HANDOFF_ARCHIVE_MINUTES="0")
+        self.assertEqual(self.text().count("Dein Zwischenruf"), 3)
         self.assertEqual(self.archiv.read_text().count("Dein Zwischenruf"), 4)
         self.assertEqual(self.ruf("pruefen").returncode, 0)
 
@@ -536,11 +567,11 @@ fi
         original = self.datei.read_bytes()
         self.archiv.parent.mkdir()
         self.archiv.write_bytes(original)
-        self.assertEqual(self.ruf("kuerzen", "--behalte", "0").returncode, 3)
+        self.assertEqual(self.ruf("kuerzen", "--sofort", "--behalte", "0").returncode, 3)
         self.assertEqual(self.archiv.read_bytes(), original)
         self.assertEqual(self.datei.read_bytes(), original)
         self.archiv.rename(self.root / "fremd.rtf")
-        self.assertEqual(self.ruf("kuerzen", "--behalte", "1").returncode, 0)
+        self.assertEqual(self.ruf("kuerzen", "--behalte", "1", "--sofort").returncode, 0)
         self.assertIn("Zur Kenntnis genommen", self.text())
         self.assertNotIn("Bitte 0", self.text())
         self.assertIn("Berichtigt", self.archiv.read_text())

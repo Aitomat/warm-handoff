@@ -70,7 +70,7 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
 `antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` ersetzt „Offen von dir“ unter dem Eingabefeld. Pro Zeile eine kurze Frage mit eigener Antwortzeile. Eine leere Datei leert die Liste. Neue Nutzerantworten vor dem Antworten mit `lesen` abholen (sonst Exit 3).
-`kuerzen DATEI.rtf [--behalte N]` behält die jüngsten N Paare (Vorgabe 2) und läuft automatisch, wenn der reine Text nach einer Antwort 12.000 Zeichen überschreitet. Ältere vollständige Paare wandern wortgleich nach `zwischenrufe-archiv/DATEI-archiv.rtf`, neueste zuerst. Vor dem Kürzen sichert das Skript den Eingang und prüft das zurückgelesene Archiv. Ungesicherte oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
+`kuerzen DATEI.rtf [--behalte N] [--sofort]` archiviert nur Paare außerhalb der jüngsten N (Vorgabe 3), deren verifizierte Antwortzeit lesbar ist und mehr als drei Stunden zurückliegt (`--behalte 0` hebt die Anzahlgrenze auf, `--sofort` die Wartezeit). Nach einer Antwort läuft das Kürzen automatisch, wenn der reine Text 12.000 Zeichen überschreitet. Ältere vollständige Paare wandern wortgleich nach `zwischenrufe-archiv/DATEI-archiv.rtf`, neueste zuerst. Vor dem Kürzen sichert das Skript den Eingang und prüft das zurückgelesene Archiv. Ungesicherte oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
 
 Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
 

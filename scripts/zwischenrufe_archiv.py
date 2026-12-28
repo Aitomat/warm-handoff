@@ -1,4 +1,6 @@
 """Move only complete, script-authored exchanges to the verified RTF archive."""
+from datetime import datetime
+import os
 import re
 
 from handoff_common import publish_new, replace_checked
@@ -22,16 +24,33 @@ def pairs(rows):
             continue
         if rows[i].role != 'label' or not rows[i].text.startswith('Antwort · '):
             continue
+        stamp = rows[i].text.removeprefix('Antwort · ')
         first = i+1
         i = first
         while i < len(rows) and rows[i].role in ('reply', 'heading', 'list', 'edit'):
             i += 1
         if i > first and i < len(rows) and rows[i].role in ('', 'end') and rows[i] == Paragraph(''):
-            yield start, i+1
+            yield start, i+1, stamp
 
 
-def split_history(rows, gold, keep):
-    move = {i for start, end in list(pairs(rows))[keep:] for i in range(start, end)}
+def split_history(rows, gold, keep, now, immediate=False):
+    fmt = '%d.%m.%Y, %H:%M'
+    current = datetime.strptime(now, fmt)
+    minutes = 0 if immediate else int(os.environ.get('WARM_HANDOFF_ARCHIVE_MINUTES', '180'))
+    if minutes < 0:
+        raise ValueError('WARM_HANDOFF_ARCHIVE_MINUTES muss mindestens 0 sein.')
+    move = set()
+    for index, (start, end, stamp) in enumerate(pairs(rows)):
+        if index < keep:
+            continue
+        try:
+            answered = datetime.strptime(stamp, fmt)
+        except ValueError:
+            continue
+        if answered.strftime(fmt) != stamp:
+            continue
+        if minutes == 0 or (current - answered).total_seconds() > minutes * 60:
+            move.update(range(start, end))
     active, archived = [], []
     active_gold, archived_gold = set(), set()
     for i, row in enumerate(rows):
