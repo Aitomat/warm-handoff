@@ -69,7 +69,7 @@ returns the text in full.
 - TextEdit/AppKit continuation: typing and paragraph style after save/reload.
 - Application paste: behavior in the target application.
 
-Do not claim one scope from evidence in another. Opening files, merging tabs, or manipulating TextEdit windows is allowed only when the user authorized UI control. Never overwrite the user's answered RTF.
+Do not claim one scope from evidence in another. Opening files, merging tabs, or manipulating TextEdit windows is allowed only when the user authorized UI control. Never overwrite the user's answered handoff RTF.
 
 <!-- rule:RT-05 -->
 ## Path line at the top of every document
@@ -93,19 +93,7 @@ paths in replies in full, from the root, for the same reason.
 <!-- rule:RT-06 -->
 ## Close and reopen documents you changed
 
-TextEdit keeps showing the state it loaded the file with; a change on disk never
-reaches it. So when you change a file that may be open, close it **first** and
-reopen it **after**:
-
-```sh
-osascript -e 'tell application "TextEdit" to close (every document whose path contains "<filename>")'
-open -g -a TextEdit "<full path>"
-```
-
-Close only your own document, never "every document" — leave other open files
-alone. And only close what holds no unsaved input: for the Zwischenrufe file and
-the handoff, read what is saved and otherwise leave them open. Applies to every
-document whose path you name in a reply.
+Leave handoffs open and read only their saved state. For interjections only `antworten` handles saving, closing and reopening (RT-07). Leave other documents untouched.
 
 ### Open into the tab group, not onto the current desktop (user rule, 2026-10-14)
 
@@ -134,7 +122,12 @@ has to be rebuilt by hand. Leave "Ask to keep changes when closing documents" of
 too, as in the same section.
 
 <!-- rule:RT-07 -->
-## Interjections use the Markdown inbox
+## One editable interjections RTF
 
-The interjections file is `.md`, never RTF. Create, read, answer and check it only with `scripts/zwischenrufe.sh` (HF-07): it finds the document by its exact path, saves and closes only that one, and reopens it in the background.
+For HF-07, `scripts/zwischenrufe.sh` maintains the same RTF with mode `0644` throughout the wave. Open only this file for reading and writing. The Markdown source, link targets, read state and last backup `vorher.rtf` are internal to `WARM_HANDOFF_STATE` (default `$XDG_STATE_HOME/warm-handoff` or `~/.local/state/warm-handoff`).
 
+For RTF and Markdown, `lesen` and `zeigen` warn about unsaved text in TextEdit and leave the document alone. Before `antworten` explicitly saves and closes that exact document, it captures its text. If the saved lines differ, the script stops with exit 3, reopens the document and reports a unique `editortext-*.txt` recovery file in the state directory. Reconcile this copy before continuing.
+
+New input or an uncertain editor state also stops the reply with exit 3. The script compares saved text and link targets with `lesen`, verifies the generated RTF, backs up the previous bytes, checks again immediately before atomic replacement and uses `open -g -a TextEdit` even if the RTF was closed.
+
+The input field includes two blank lines. Input, `❗ ` lines and `>>>Userantwort:` stay black on gold at 18 pt. Each exchange shows the original wording in regular text before the reply. Only the reply is formatted from Markdown. Recognized web addresses and existing local paths, including paths in `⟦…⟧`, stay clickable. Pasted fonts and table layout may change. Stop and report pictures, `.rtfd` or unreadable fields. Keep the original and save attachments as paths or text before continuing.

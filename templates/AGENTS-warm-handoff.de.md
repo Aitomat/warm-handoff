@@ -12,7 +12,7 @@
 
 - Erzeuge jedes RTF-Handoff mit `scripts/handoff-rtf.sh` aus dem Skill-Verzeichnis gemäß [RTF-Sicherheit](../references/rtf-macos.de.md); ersetze dies nie durch direkte Erzeugung mit `textutil`.
 
-- Zwischenrufe-Datei: bei jeder Nachricht und jedem Aufwachen `scripts/zwischenrufe.sh lesen DATEI`, danach `antworten DATEI ANTWORT.md`; der Zug endet mit `pruefen` Exit 0. Marken und Antworten nie von Hand einfügen (HF-07 in [Handoff-Format](../references/handoff-format.de.md)).
+- Eine beschreibbare Zwischenrufe-RTF pro Welle, neueste Einträge oben. Bei jeder Nachricht und jedem Aufwachen `scripts/zwischenrufe.sh lesen DATEI`, danach `antworten DATEI ANTWORT.md`; der Zug endet mit `pruefen` Exit 0. Marken und Antworten nie von Hand einfügen (HF-07 in [Handoff-Format](../references/handoff-format.de.md)).
 - Neue Wünsche bündeln: ab 3–5 kleinen Punkten ein Agent zusammen; gegen Wellenende in die Sammeldatei `[Pfad]`; sofort nur bei Arbeitsstopp, drohendem Datenverlust oder „sofort“ (WV-13 in [Wellen-Ausführung](../references/wave-execution.de.md)).
 
 <!-- rule:AG-02 -->

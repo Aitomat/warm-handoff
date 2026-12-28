@@ -12,7 +12,7 @@ This variant is for teaching and audits; `warm-handoff` is meant for routine rou
 1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`. It shows the user that work has begun and lets them count requests.
 2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up, including agent reports and timers:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report. It shows everything new, including text further up, and remembers the state.
-   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). Exit 3 means nothing was appended, usually because something arrived since the read. Read again, extend the answer, retry.
+   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). Exit 3 means no reply was written, usually because something arrived since the read. Read again, extend the answer, retry.
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
    The script writes "AB HIER NEUE ZWISCHENRUFE" and the empty `>>>` line. Markers written by hand are the most common cause of lost interjections.
@@ -53,10 +53,10 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 <!-- rule:WH-04 -->
 ## 4. Documents
 
-- **One inbox:** the handoff footer until wave start, then the interjections file. Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.md "Title"`. Two parallel inboxes lose answers.
+- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.rtf "Title"`. Two parallel inboxes lose answers.
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full; it holds the 17-part section order. The file is created directly in the archive folder and stays there, so linked paths hold.
 - **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
-- **RTF twin:** Markdown is the source, the RTF is the user's answer document. Create it only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first. Renderer checks, typing in TextEdit and pasting into other apps are three separate proofs.
+- **Handoff RTF:** Markdown is the source, the RTF is the user's answer document. Create it only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first. Renderer checks, typing in TextEdit and pasting into other apps are three separate proofs.
 
 <!-- rule:WH-05 -->
 ## 5. Optional helpers
@@ -66,7 +66,7 @@ Set up only with permission: [hooks](templates/hooks/README.md) that present unr
 <!-- rule:WH-06 -->
 ## 6. Close
 
-1. Reread the inbox and run `pruefen`.
+1. Reread the inbox and run `pruefen`. Check the fresh gold field at the top of the RTF.
 2. Run the required checks and record exact results.
 3. Confirm in Git that only owned paths changed.
 4. Back every completion claim with an artifact or command ([evidence scope](references/evidence-scope.md)); manual checks not performed stay open.

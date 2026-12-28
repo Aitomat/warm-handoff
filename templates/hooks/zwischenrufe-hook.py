@@ -2,9 +2,9 @@
 """Optionaler Claude-Code-Hook für Zwischenrufe / optional Claude Code hook.
 
 zwischenrufe-hook.py prompt   UserPromptSubmit: Uhrzeit und ungelesene Zwischenrufe in den Kontext
-zwischenrufe-hook.py stop     Stop: einmal erinnern, wenn Gelesenes unbeantwortet ist oder die Endmarke fehlt
+zwischenrufe-hook.py stop     Stop: einmal erinnern, wenn Gelesenes unbeantwortet ist oder die Eingangsmarke fehlt
 
-Eingang: $ZWISCHENRUFE_DATEI, sonst die jüngste _zwischenrufe-*.md im Projektstamm.
+Eingang: $ZWISCHENRUFE_DATEI, sonst die jüngste _zwischenrufe-*.rtf oder .md im Projektstamm.
 WARM_HANDOFF_HOOKS=aus schaltet ab (für Arbeiter-Sitzungen, die nicht antworten sollen).
 Fehler halten nie eine Sitzung auf: im Zweifel endet der Hook still mit Exit 0.
 """
@@ -26,14 +26,15 @@ def eingang(daten):
     if fest:
         return Path(fest) if Path(fest).is_file() else None
     stamm = Path(os.environ.get("CLAUDE_PROJECT_DIR") or daten.get("cwd") or ".")
-    dateien = [p for p in stamm.glob("_zwischenrufe-*.md") if p.is_file() and not p.is_symlink()]
-    return max(dateien, key=lambda p: p.stat().st_mtime, default=None)
+    dateien = [p for p in stamm.glob("_zwischenrufe-*")
+               if p.suffix in (".rtf", ".md") and p.is_file() and not p.is_symlink()]
+    return max(dateien, key=lambda p: (p.stat().st_mtime_ns, p.suffix == ".rtf"), default=None)
 
 
 def rufe(befehl, datei):
     lauf = subprocess.run(["bash", str(SKRIPT), befehl, str(datei)], stdin=subprocess.DEVNULL,
                           capture_output=True, text=True, timeout=15)
-    return lauf.returncode, lauf.stdout.strip()
+    return lauf.returncode, (lauf.stdout or lauf.stderr).strip()
 
 
 def merkzettel(daten, art):
@@ -47,7 +48,7 @@ def merkzettel(daten, art):
 def prompt(daten, datei):
     zeilen = [f"Uhrzeit: {datetime.datetime.now():%d.%m.%Y-%H:%M}"]
     if datei:
-        code, _ = rufe("pruefen", datei)
+        code, befund = rufe("pruefen", datei)
         if code == 4:
             _, text = rufe("zeigen", datei)
             if len(text) > GRENZE:
@@ -55,8 +56,10 @@ def prompt(daten, datei):
             zeilen += [f"Ungelesene Zwischenrufe in {datei}:", text, "",
                        f'Zuerst bearbeiten: bash "{SKRIPT}" lesen "{datei}", danach antworten.']
             merkzettel(daten, "gezeigt").write_text(str(datei), encoding="utf-8")
+        elif code in (2, 3):
+            zeilen.append(f"Zwischenrufe in {datei} prüfen: {befund}")
         elif code in (5, 6):
-            zeilen.append(f"Zwischenrufe in {datei}: gelesen, aber unbeantwortet oder ohne Endmarke.")
+            zeilen.append(f"Zwischenrufe in {datei}: gelesen, aber unbeantwortet oder ohne Eingangsmarke.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                                              "additionalContext": "\n".join(zeilen)}}, ensure_ascii=False))
 
@@ -79,7 +82,7 @@ def stop(daten, datei):
     zettel.write_text(stand, encoding="utf-8")
     print(json.dumps({"decision": "block", "reason": (
         f"Zwischenrufe noch offen ({datei}): {' '.join(befund.split())} "
-        f'Mit bash "{SKRIPT}" lesen und antworten abschließen; das Skript setzt die Endmarke.')},
+        f'Mit bash "{SKRIPT}" lesen und antworten abschließen; das Skript setzt die Eingangsmarke.')},
         ensure_ascii=False))
 
 

@@ -40,11 +40,11 @@ A Codex lead session tends to skip these. Each one is a gate, not advice; a hand
 - [ ] Every timestamp comes from `date` at the moment of writing, never from an estimate.
 - [ ] First line of every handoff, report, and interjections file: its own absolute path; second line: the as-of time from `date`.
 - [ ] The new handoff is created directly in the project's archive folder and never moved; an answered handoff is never overwritten.
-- [ ] Exactly one inbox: the handoff footer until wave start, then the interjections file as `.md` until the next handoff.
+- [ ] Exactly one inbox: the handoff footer until wave start, then one editable interjections RTF per wave (HF-07) until the next handoff.
 - [ ] Before writing, open [handoff format](handoff-format.md) in full; "I know the format" does not count.
 - [ ] Read the predecessor unfiltered, first line to last — no truncation, no grep for answer markers only.
 - [ ] Bundle at wave end: build, install, commit and push within the authorization, write and open the handoff in one pass; outstanding reports go under "Running and pending".
-- [ ] RTF only through `scripts/handoff-rtf.sh`.
+- [ ] Use `scripts/handoff-rtf.sh` for handoff RTFs and `scripts/zwischenrufe.sh` for interjections (RT-07).
 
 <!-- rule:CDX-06 -->
 ## Chained-run preflight

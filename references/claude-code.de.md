@@ -30,7 +30,7 @@ Quellen: [Claude-Code-Prompt-Caching](https://code.claude.com/docs/en/prompt-cac
 
 Schreibe vor Komprimierung, Modellwechsel oder Ende eines langen Laufs das neue Handoff und prüfe es auf dem Datenträger. Erhalte die vollständige Nutzersammlung, nenne versionsgebundene Annahmen und trenne veröffentlichte Plattformfakten von aktuellen Sitzungsmesswerten.
 
-Nach einer Kompaktierung fehlt der Skilltext oft im Kontext: `SKILL.md` erneut lesen und mit der Zwischenrufe-Schleife weitermachen. Die optionalen [Hooks](../templates/hooks/README.de.md) legen Uhrzeit und ungelesene Zwischenrufe bei jedem Aufwachen vor, unabhängig vom Kontext.
+Nach einer Kompaktierung fehlt der Skilltext oft im Kontext: `SKILL.md` erneut lesen und die Zwischenrufe-Schleife an derselben beschreibbaren RTF fortsetzen (HF-07, laufende Altdateien auch `.md`). Die optionalen [Hooks](../templates/hooks/README.de.md) legen Uhrzeit und ungelesene Zwischenrufe bei jedem Aufwachen vor, unabhängig vom Kontext.
 
 <!-- rule:CLA-05 -->
 ## Richtig kompaktieren: eine Sitzung statt vieler

@@ -70,7 +70,7 @@ liefert den Text vollständig.
 - TextEdit-/AppKit-Fortsetzung: Eingabe und Absatzstil nach Speichern/Neuladen.
 - Einfügen in Anwendung: Verhalten in der Zielanwendung.
 
-Leite keinen Bereich aus Belegen eines anderen ab. Dateien öffnen, Tabs zusammenführen oder TextEdit-Fenster steuern ist nur mit autorisierter UI-Steuerung erlaubt. Überschreibe nie das beantwortete RTF des Nutzers.
+Leite keinen Bereich aus Belegen eines anderen ab. Dateien öffnen, Tabs zusammenführen oder TextEdit-Fenster steuern ist nur mit autorisierter UI-Steuerung erlaubt. Überschreibe nie das beantwortete Handoff-RTF des Nutzers.
 
 <!-- rule:RT-05 -->
 ## Pfadzeile ganz oben in jedem Dokument
@@ -94,20 +94,7 @@ demselben Grund stehen Pfade in Antworten immer vollständig ab der Wurzel.
 <!-- rule:RT-06 -->
 ## Geöffnete Dokumente nach dem Ändern schließen und neu öffnen
 
-TextEdit zeigt weiter den Stand, mit dem es die Datei geladen hat — eine
-Änderung auf der Platte kommt dort nicht an. Wer eine Datei ändert, die offen
-sein könnte, schließt sie darum **zuerst** und öffnet sie **danach** neu:
-
-```sh
-osascript -e 'tell application "TextEdit" to close (every document whose path contains "<dateiname>")'
-open -g -a TextEdit "<voller pfad>"
-```
-
-Nur das eigene Dokument schließen, nie „alle Dokumente" — fremde offene Dateien
-bleiben in Ruhe. Und nur schließen, was keine ungesicherten Eingaben enthält: Bei
-der Zwischenrufe-Datei und beim Handoff erst lesen, was gespeichert ist, und sie
-sonst offen lassen. Gilt für jedes Dokument, dessen Pfad in einer Antwort
-genannt wird.
+Handoffs offen lassen und nur den gespeicherten Stand lesen. Für Zwischenrufe übernimmt ausschließlich `antworten` das Sichern, Schließen und erneute Öffnen (RT-07). Andere Dokumente bleiben unberührt.
 
 ### In der Tabinsel öffnen statt auf dem aktuellen Schreibtisch (Nutzerregel, 14.10.2026)
 
@@ -137,7 +124,12 @@ Schließen von Dokumenten beibehalten werden sollen“ steht im selben Abschnitt
 ebenfalls auf aus.
 
 <!-- rule:RT-07 -->
-## Zwischenrufe sind der Markdown-Eingang
+## Eine beschreibbare Zwischenrufe-RTF
 
-Die Zwischenrufe-Datei ist `.md`, nie RTF. Anlegen, lesen, beantworten und prüfen nur mit `scripts/zwischenrufe.sh` (HF-07): Es trifft das Dokument über den exakten Pfad, sichert und schließt nur dieses und öffnet es im Hintergrund wieder.
+Für HF-07 verwaltet `scripts/zwischenrufe.sh` dieselbe RTF mit Modus `0644` über die ganze Welle. Nur diese Datei zum Lesen und Schreiben öffnen. Die Markdown-Quelle, Linkziele, Lesestand und die letzte Sicherung `vorher.rtf` liegen intern unter `WARM_HANDOFF_STATE` (sonst `$XDG_STATE_HOME/warm-handoff` oder `~/.local/state/warm-handoff`).
 
+Bei RTF und Markdown warnen `lesen` und `zeigen` vor ungesichertem Text in TextEdit und lassen das Dokument unberührt. Bevor `antworten` genau dieses Dokument ausdrücklich sichert und schließt, erfasst es den Editortext. Weichen die gespeicherten Zeilen ab, stoppt das Skript mit Exit 3, öffnet das Dokument erneut und nennt die separate Sicherung `editortext-*.txt` im Zustandsordner. Diese Kopie vor dem Fortsetzen abgleichen.
+
+Auch bei neuen Eingaben oder unklarem Editor stoppt die Antwort mit Exit 3. Das Skript vergleicht den gespeicherten Text samt Linkzielen mit `lesen`, prüft die erzeugte RTF, sichert die bisherigen Bytes, vergleicht direkt vor dem atomaren Austausch erneut und öffnet mit `open -g -a TextEdit` auch eine zuvor geschlossene RTF.
+
+Das Eingabefeld enthält zwei Leerzeilen. Eingaben, `❗ ` am Zeilenanfang und `>>>Userantwort:` bleiben schwarz auf Gold in 18 pt. Jeder Austausch zeigt vor der Antwort den Wortlaut in normaler Schrift. Nur die Antwort wird aus Markdown formatiert. Erkannte Webadressen und vorhandene lokale Pfade, auch in `⟦…⟧`, bleiben anklickbar. Fremde Schrift und Tabellenlayout dürfen sich ändern. Bei Bildern, `.rtfd` oder unlesbaren Feldern anhalten und melden. Original behalten und Anhänge vor dem Fortsetzen als Pfad oder Text sichern.

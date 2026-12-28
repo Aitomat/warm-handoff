@@ -1,8 +1,7 @@
 # HANDOFF FÜR CODEX — die Checkliste zum Abarbeiten
 
-Yasin, 12.09.2026, 20:59: „dass der Codex, wenn der mal einen Handoff macht, das
-auch richtig macht." Diese Seite ist genau dafür da. Wer einen Handoff schreibt —
-Codex, Claude oder ein Wächter —, geht sie von oben nach unten durch.
+Wer einen Handoff schreibt —
+Codex, Claude oder ein Wächter —, geht diese Checkliste von oben nach unten durch.
 
 Es ist eine Kurzfassung, kein Ersatz. Die verbindlichen Texte sind
 [SKILL.de.md](SKILL.de.md), [Handoff-Format](references/handoff-format.de.md),
@@ -20,7 +19,7 @@ Genau diese Punkte hat ein Codex-Chef schon übersprungen. Die Checkliste steht 
 - [ ] Zeitstempel aus `date`, nie geschätzt.
 - [ ] Erste Zeile = absoluter Pfad des Dokuments, zweite Zeile = Stand.
 - [ ] Neues Handoff direkt im Archivordner; nie verschieben, nie ein beantwortetes überschreiben.
-- [ ] Ein Eingang: bis Wellenstart der Handoff-Fuß, danach die Zwischenrufe-Datei.
+- [ ] Ein Eingang: bis Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle.
 - [ ] Zuerst das [Handoff-Format](references/handoff-format.de.md) vollständig öffnen.
 - [ ] Den Vorgänger ungefiltert lesen, erste bis letzte Zeile.
 - [ ] Bündel am Wellenende: bauen, installieren, pushen, Handoff — in einem Durchgang.
@@ -73,7 +72,7 @@ Genau diese Punkte hat ein Codex-Chef schon übersprungen. Die Checkliste steht 
 11. Ganz zuletzt **SAMMLUNG FÜR DAS NÄCHSTE HANDOFF** mit Ursprungspfad und `>>>`.
 
 **Genau EIN aktiver Sammlungs- bzw. Zwischenrufe-Abschnitt**, und er wechselt
-mit dem Wellentakt (Yasin 14.09.2026): Zwischen Handoff und Wellenstart ist der
+mit dem Wellentakt: Zwischen Handoff und Wellenstart ist der
 RTF-Fußbereich `SAMMLUNG FÜR DAS NÄCHSTE HANDOFF` der einzige Eingang — die
 Zwischenrufe-Datei wird **nicht** zusammen mit dem Handoff angelegt. Erst beim
 Wellenstart entsteht sie und ist dann bis zum nächsten Handoff der einzige
@@ -83,7 +82,9 @@ Eingang. Zwei parallele Eingänge haben schon Antworten verschluckt.
 Agentenmeldung warten: Handoff schreiben, öffnen, pushen, melden. Offene
 Meldungen stehen unter „Laufend und offen"; sie halten den Abschluss nicht auf.
 
-Zwischenrufe-Datei anlegen, lesen, beantworten und prüfen nur mit [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu`, `lesen`, `antworten`, `pruefen`). Es zeigt alles Neue, bricht ab, wenn zwischen Lesen und Antworten etwas dazukam, und setzt die Endmarke selbst. Regeln: HF-07 in [Handoff-Format](references/handoff-format.de.md).
+Pro Welle gibt es **eine beschreibbare RTF** für Zwischenrufe und Antworten. Der Nutzer diktiert oben ins leere goldene `>>> ` und sichert mit Cmd-S. Darunter stehen sein Wortlaut und die Antwort, das Neueste zuerst. Auch Ergänzungen an älteren Stellen werden gelesen.
+
+Verwende [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) mit `neu DATEI.rtf`, `lesen`, `zeigen`, `antworten` und `pruefen`. Laufende `.md` weiterführen oder mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Das Original bleibt erhalten. Bei Exit 3 Ursache klären und erneut lesen. Siehe HF-07 im [Handoff-Format](references/handoff-format.de.md).
 
 ## 3. Die vier Skripte
 
@@ -101,19 +102,18 @@ außerhalb erkannter Abschnitte zusätzlich Punkt für Punkt abgleichen.
 
 ## 4. Der RTF-Zwilling
 
-Das Markdown ist die Agentenquelle, die **RTF ist die Datei, in der Yasin
-antwortet**. Vollständig in [RTF unter macOS](references/rtf-macos.de.md).
+Das Markdown ist die Agentenquelle, die **RTF ist die Datei, in der der Nutzer antwortet**. Vollständig in [RTF unter macOS](references/rtf-macos.de.md).
 
-- RTF **immer** über `scripts/handoff-rtf.sh` erzeugen. Direktes `textutil` dient
+- Handoff-RTF **immer** über `scripts/handoff-rtf.sh` erzeugen. Direktes `textutil` dient
   nur dem Lesen und Prüfen, nie dem Erzeugen.
 - Der Renderer **verweigert jedes vorhandene Ziel**, auch Symlinks. Eine neue
   Version bekommt einen neuen Dateinamen; die beantwortete Datei bleibt unberührt.
 - `--project-root` angeben, wenn die Projektwurzel bekannt ist.
-- Pfade mit Leerzeichen als `[Label](<docs/Fragen an Yasin.md>)`, in Backticks
+- Pfade mit Leerzeichen als `[Label](<docs/Offene Fragen.md>)`, in Backticks
   oder als `⟦Screenshot: /absoluter/Pfad mit Leerzeichen.png⟧`.
-- Hinter `>>>` bleibt eingefügter und getippter Text schwarz auf Gold in 18 pt, einschließlich Fortsetzung und Dokumentstandard. Agententext setzt den Hintergrund zurück; die exakten Steuerworte und Beleggrenzen stehen in RT-03/RT-03b der oben verlinkten RTF-Referenz. Zwischenrufe bleiben `.md`.
+- Hinter `>>>` bleibt eingefügter und getippter Text schwarz auf Gold in 18 pt, einschließlich Fortsetzung und Dokumentstandard. Agententext setzt den Hintergrund zurück; die exakten Steuerworte und Beleggrenzen stehen in RT-03/RT-03b der oben verlinkten RTF-Referenz.
 - **Beantwortete Handoffs nach `handoff-archiv/`** des Projekts ablegen
-  (`mv`, nie `rm`; Yasin 13.09.2026 03:31).
+  (`mv`, nie `rm`).
 - Nach dem Erzeugen `grep -c "file://" DATEI.rtf`: > 0, sobald das Dokument
   lokale Verweise enthält.
 - Textroundtrip und HYPERLINK-Prüfung laufen automatisch. Sie belegen **nicht**

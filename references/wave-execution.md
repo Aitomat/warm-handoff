@@ -153,7 +153,7 @@ Run the self-test on the finished artifact, before installation, and take the ex
 When all topics are merged and only full suite, visual check and package are missing:
 
 1. Write the handoff with all questions while the full suite runs; what is missing goes under "Running and pending". A short addendum follows after the package.
-2. Start the next wave with the topics that need no answer from the user, fed from the collection file (WV-13). A new interjections file begins with it.
+2. Start the next wave with the topics that need no answer from the user, fed from the collection file (WV-13). Create one editable interjections RTF at wave start (HF-07). Run `pruefen` on the active file before closing.
 3. Until the package is done, neither build nor merge in the merge folder; the new wave works in its own worktrees.
 
 Move work folders and test copies that are certainly finished to their machine's trash folder at once, using absolute paths for remote access.

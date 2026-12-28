@@ -10,10 +10,10 @@ description: Handoff, Welle (work wave), Zwischenrufe (interjections) and safe r
 1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`.
 2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report.
-   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). Exit 3 means something arrived since the read: read again, extend the answer, retry.
+   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). On exit 3 resolve the cause, reread, update and retry.
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
-   The script (in the skill directory) writes "AB HIER NEUE ZWISCHENRUFE" and `>>>`; never write replies or markers into the file by hand.
+   The script writes "AB HIER NEUE ZWISCHENRUFE" and `>>>`; never write replies or markers into the file by hand.
 3. **Saved state counts.** Cmd-S releases input within the existing authorization. Leave the user's open documents alone; only `antworten` saves and closes exactly the interjections file, so typed text survives. Saving wakes nothing: no file watchers.
 4. **Lose nothing.** Never overwrite an answered handoff; archive with `mv` instead of `rm`.
 5. **Head of every document:** line 1 its own absolute path, line 2 the as-of time from `date`.
@@ -42,10 +42,10 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 <!-- rule:WH-04 -->
 ## 4. Documents
 
-- **One inbox:** the handoff footer until wave start, then the interjections file. Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.md "Title"`.
+- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.rtf "Title"`.
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full. The file is created directly in the archive folder and stays there.
 - **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
-- **RTF twin:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.
+- **Handoff RTF:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.
 
 <!-- rule:WH-05 -->
 ## 5. Optional helpers
@@ -55,6 +55,6 @@ Set up only with permission: [hooks](templates/hooks/README.md) that present unr
 <!-- rule:WH-06 -->
 ## 6. Close
 
-Reread the inbox, run the required checks, confirm only owned paths changed. Then write the report: done, pending, running, each with evidence ([evidence scope](references/evidence-scope.md)) and the next step.
+Reread the inbox. Check the empty gold field at the top of the RTF. Run required checks and confirm only owned paths changed. Then write the report: done, pending, running, each with evidence ([evidence scope](references/evidence-scope.md)) and the next step.
 
 Clean wave (all workers done, blind review passed, full suite green): build, install, publish and write the handoff without asking, as far as authorized. Outstanding agent reports go under "Running and pending". On red tests, an unresolved finding or a blocked worker, name the gap and propose the next step.

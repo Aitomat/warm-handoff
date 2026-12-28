@@ -59,18 +59,21 @@ The handoff is finished when all 17 are present; check against the file before r
 <!-- rule:HF-07 -->
 ## Interjections file
 
-`scripts/zwischenrufe.sh` maintains the file; nobody writes markers or replies into it by hand.
+Each wave has one writable RTF in the project root. The user reads and writes in that file. `scripts/zwischenrufe.sh` supplies markers and replies. Directly below the path, time and title come `AB HIER NEUE ZWISCHENRUFE` and an empty gold `>>> `. Each reply restores a fresh field there. Verbatim interjections and their replies follow below, newest first.
 
-| Step | Command | Effect |
+| When | Command | Effect |
 | --- | --- | --- |
-| Wave start | `neu FILE.md "Title"` (new) | creates the `.md` in the project root with head and end marker and opens it in TextEdit in the background |
-| Every message, every wake-up | `lesen FILE.md` (read) | shows everything new, including text the user inserted further up, and remembers the state; reports a changed handoff RTF |
-| After working through it | `antworten FILE.md ANSWER.md` (reply) | saves and closes this one document, appends the reply, `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <time>` and `AB HIER NEUE ZWISCHENRUFE` with an empty `>>>` line, reopens it |
-| Before the turn ends | `pruefen FILE.md` (check) | exit 0: everything read, answered, end marker in place |
+| Wave start | `neu FILE.rtf "Title"` | Create and open in the background |
+| Each message and wake-up | `lesen FILE.rtf` | Show edits anywhere with one line of context, remember the state and flag a changed handoff |
+| Preview | `zeigen FILE.rtf` | Read without recording the state |
+| After working through it | `antworten FILE.rtf ANSWER.md` | Save and verify, retain edits in place, reply at the top and reopen (RT-07) |
+| Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
 
-- `antworten` with exit 3 has appended nothing: something new arrived, `lesen` was missing, or the editor state is unclear. Resolve and repeat until it succeeds.
+Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
+
+Ongoing `.md` files retain their existing flow with an appended answer, `Neue Zwischenrufe gelesen: ja/nein` and end marker. To migrate, save first and run `umstellen OLD.md NEW.rtf [TITLE]`. The original stays untouched. The RTF contains the previous blocks verbatim, newest first. Continue only there.
+
 - Answer short items at once, sort the rest per WV-13 and say so in the reply. Repeat open questions to the user there until they are answered.
-- Use an editor the user can type into; a read-only viewer is not an inbox. RTF is not an interjections format.
 - Saving is not a request: no file watchers, no save hooks. Reading happens on every wake-up that takes place anyway.
 
 <!-- rule:HF-08 -->

@@ -80,11 +80,13 @@ Before long sessions, switch off System Settings → Desktop & Dock → Windows 
 
 Do not copy the whole repository. Historical evidence, personal helpers, review artifacts, tests, and files such as `docs/.sol-err`, `scripts/codex-limit.sh`, or `scripts/skills-uebersicht.sh` are not part of an active package. The package manifest includes only the selected entry, its revision-local references, the renderer, validation, and reply scripts, and the matching project-agreement template. No global settings or project instruction files are changed by installation.
 
-RTF support is optional and macOS-only. It needs Bash, Python 3, and `textutil`:
+RTF requires macOS, Bash, Python 3.9 or later and `textutil`. Interjections also use TextEdit.
 
 Generate requested handoff RTFs exclusively with `scripts/handoff-rtf.sh`, using absolute source/output paths and a new output filename. Text behind `>>>` stays black on gold at 18 pt. See [RTF safety](references/rtf-macos.md) for control words, answer boundaries, and verification limits.
 
-Create, read, answer and check the interjections file only with [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu` new, `lesen` read, `antworten` reply, `pruefen` check). It shows everything new, aborts if something arrived between read and reply, and writes the end marker itself. Rules: HF-07 in [handoff format](references/handoff-format.md). Optional for Claude Code: [two hooks](templates/hooks/README.md) that present unread input and remind about open items.
+Each wave has **one editable RTF** for interjections and replies. Dictate into the empty gold `>>> ` at the top and save with Cmd-S. Your exact words and the reply appear below, newest first. Edits to older passages are picked up too.
+
+Use [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) with `neu FILE.rtf`, `lesen` (read), `zeigen` (preview), `antworten` (reply) and `pruefen` (check). Continue an existing `.md` or use `umstellen OLD.md NEW.rtf [TITLE]` to migrate it. The original stays intact. On exit 3 resolve the cause and read again. See HF-07 in [handoff format](references/handoff-format.md). Optional for Claude Code: [two hooks](templates/hooks/README.md) that present unread input and remind about open items.
 
 Cmd-S releases saved input within existing authorization. New handoffs are created directly in `<project>/handoff-archiv/` and stay there; the interjections file lives in the project root. Run the tests below from the repository checkout; installed packages contain no tests.
 

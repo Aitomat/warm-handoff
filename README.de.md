@@ -80,11 +80,13 @@ Schalte vor längeren Sitzungen in den Systemeinstellungen → Schreibtisch & Do
 
 Kopiere nicht das gesamte Repository. Historische Belege, persönliche Helfer, Reviewartefakte, Tests und Dateien wie `docs/.sol-err`, `scripts/codex-limit.sh` oder `scripts/skills-uebersicht.sh` gehören nicht in ein aktives Paket. Das Paketmanifest enthält nur den gewählten Einstieg, dessen revisionsgleiche lokale Referenzen, die Renderer-, Prüf- und Antwortskripte und die passende Projektvereinbarung. Die Installation ändert keine globalen Einstellungen oder Projektanweisungsdateien.
 
-RTF-Unterstützung ist optional und nur für macOS. Sie benötigt Bash, Python 3 und `textutil`:
+RTF benötigt macOS, Bash, Python ab 3.9 und `textutil`. Für Zwischenrufe kommt TextEdit hinzu.
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich mit `scripts/handoff-rtf.sh`, mit absoluten Quell-/Zielpfaden und neuem Zieldateinamen. Text hinter `>>>` bleibt schwarz auf Gold in 18 pt. Siehe [RTF-Sicherheit](references/rtf-macos.de.md) für Steuerworte, Antwortgrenzen und Beleggrenzen.
 
-Zwischenrufe-Datei anlegen, lesen, beantworten und prüfen nur mit [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu`, `lesen`, `antworten`, `pruefen`). Es zeigt alles Neue, bricht ab, wenn zwischen Lesen und Antworten etwas dazukam, und setzt die Endmarke selbst. Regeln: HF-07 in [Handoff-Format](references/handoff-format.de.md). Optional für Claude Code: [zwei Hooks](templates/hooks/README.de.md), die Ungelesenes vorlegen und an Offenes erinnern.
+Pro Welle gibt es **eine beschreibbare RTF** für Zwischenrufe und Antworten. Diktiere oben ins leere goldene `>>> ` und sichere mit Cmd-S. Darunter stehen dein Wortlaut und die Antwort, das Neueste zuerst. Auch Ergänzungen an älteren Stellen werden gelesen.
+
+Verwende [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) mit `neu DATEI.rtf`, `lesen`, `zeigen`, `antworten` und `pruefen`. Laufende `.md` weiterführen oder mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Das Original bleibt erhalten. Bei Exit 3 Ursache klären und erneut lesen. Siehe HF-07 im [Handoff-Format](references/handoff-format.de.md). Optional für Claude Code: [zwei Hooks](templates/hooks/README.de.md), die Ungelesenes vorlegen und an Offenes erinnern.
 
 Cmd-S gibt gespeicherte Eingaben innerhalb bestehender Autorisierung frei. Neue Handoffs entstehen direkt in `<projekt>/handoff-archiv/` und bleiben dort; die Zwischenrufe-Datei liegt im Projektstamm. Führe die Tests unten aus dem Repository-Checkout aus; installierte Pakete enthalten keine Tests.
 

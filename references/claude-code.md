@@ -30,7 +30,7 @@ Sources: [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-cac
 
 Before compacting, switching models, or ending a long run, write the new handoff and verify it on disk. Preserve the complete user collection, record any version-specific assumptions, and separate published platform facts from live session measurements.
 
-After compaction the skill text is often missing from the context: reread `SKILL.md` and continue with the interjections loop. The optional [hooks](../templates/hooks/README.md) present the time and unread interjections on every wake-up, independent of the context.
+After compaction the skill text is often missing from the context: reread `SKILL.md` and resume the interjections loop on the same editable RTF (HF-07, also `.md` for ongoing legacy waves). The optional [hooks](../templates/hooks/README.md) present the time and unread interjections on every wake-up, independent of the context.
 
 <!-- rule:CLA-05 -->
 ## Compacting well: one session instead of many

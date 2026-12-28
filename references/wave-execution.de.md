@@ -153,7 +153,7 @@ Den Selbsttest am fertigen Artefakt fahren, vor der Installation, und den Exit-C
 Sind alle Themen gemergt und fehlen nur Vollsuite, Sichtprüfung und Paket:
 
 1. Das Handoff mit allen Fragen schreiben, während die Vollsuite läuft; das Fehlende steht unter „Laufend und offen“. Nach dem Paket folgt ein kurzer Nachtrag.
-2. Die nächste Welle mit den Themen starten, die keine Antwort des Nutzers brauchen, gespeist aus der Sammeldatei (WV-13). Mit ihr beginnt eine neue Zwischenrufe-Datei.
+2. Die nächste Welle mit den Themen starten, die keine Antwort des Nutzers brauchen, gespeist aus der Sammeldatei (WV-13). Zum Start genau eine beschreibbare Zwischenrufe-RTF anlegen (HF-07). Vor Abschluss die aktive Datei mit `pruefen` kontrollieren.
 3. Bis zum Paket im Merge-Ordner weder bauen noch mergen; die neue Welle arbeitet in eigenen Worktrees.
 
 Sicher erledigte Arbeitsordner und Testkopien sofort in den Löschbar-Ordner ihres Rechners verschieben, bei Fernzugriff mit absoluten Pfaden.

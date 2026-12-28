@@ -12,7 +12,7 @@ Copy only the rules the project adopts. Replace bracketed placeholders. This tem
 
 - Generate every RTF handoff with `scripts/handoff-rtf.sh` from the skill directory, following [RTF safety](../references/rtf-macos.md); never substitute direct `textutil` generation.
 
-- Interjections file: on every message and every wake-up `scripts/zwischenrufe.sh lesen FILE`, then `antworten FILE ANSWER.md`; the turn ends with `pruefen` exit 0. Never insert markers or replies by hand (HF-07 in [handoff format](../references/handoff-format.md)).
+- One editable interjections RTF per wave, newest first. On every message and every wake-up `scripts/zwischenrufe.sh lesen FILE`, then `antworten FILE ANSWER.md`; the turn ends with `pruefen` exit 0. Never insert markers or replies by hand (HF-07 in [handoff format](../references/handoff-format.md)).
 - Bundle new wishes: from 3–5 small items one agent takes them together; near the wave's end into the collection file `[path]`; at once only for a work stoppage, threatening data loss or "now" ("sofort") (WV-13 in [wave execution](../references/wave-execution.md)).
 
 <!-- rule:AG-02 -->

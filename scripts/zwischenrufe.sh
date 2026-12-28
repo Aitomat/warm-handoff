@@ -1,14 +1,15 @@
 #!/bin/bash
 # Zwischenrufe-Datei verlustfrei führen / keep the interjections file without losing input.
 #
-#   zwischenrufe.sh neu       DATEI.md [TITEL]   Datei mit Kopf und Endmarke anlegen, im Editor öffnen
-#   zwischenrufe.sh lesen     DATEI.md           alles Neue zeigen und als gelesen merken
-#   zwischenrufe.sh zeigen    DATEI.md           wie lesen, ohne sich etwas zu merken
-#   zwischenrufe.sh antworten DATEI.md TEXT.md|- Antwort + Marken anhängen; bricht bei Neuem ab
-#   zwischenrufe.sh pruefen   DATEI.md           Exit 0 = alles gelesen, beantwortet, Endmarke steht
-#
-# Exit: 0 gut · 2 Aufruf/Datei falsch · 3 nichts angehängt (Neues, nicht gelesen, Editor unklar)
-#       pruefen: 4 ungelesen · 5 gelesen, aber unbeantwortet · 6 Endmarke fehlt
+#   zwischenrufe.sh neu       DATEI [TITEL]      RTF anlegen und öffnen
+#   zwischenrufe.sh umstellen ALT.md NEU.rtf [TITEL]   Markdown übernehmen, Original bleibt
+#   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
+#   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
+#   zwischenrufe.sh antworten DATEI TEXT.md|-    Antwort eintragen, bei Neuem abbrechen
+#   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
+# DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
+# Exit: 0 gut · 2 Aufruf/Datei falsch · 3 keine Antwort geschrieben (Neues, nicht gelesen, Editor unklar)
+#       pruefen: 4 ungelesen · 5 gelesen, aber unbeantwortet · 6 Marke oder Feld fehlt
 # ZEITMARKE im Antworttext wird durch die Uhrzeit ersetzt.
 # Gemerkt wird unter ${WARM_HANDOFF_STATE:-~/.local/state/warm-handoff}, nie in der Datei selbst.
 set -euo pipefail
@@ -22,7 +23,14 @@ MARKE_RE="^[[:space:]#*_]*${MARKE}[[:space:]:*_]*\$"
 hilfe() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [ "$#" -ge 2 ] || hilfe
 BEFEHL="$1"; DATEI="$2"; shift 2
-case "$DATEI" in *.md) ;; *) echo "Kein Markdown-Eingang: $DATEI" >&2; exit 2 ;; esac
+case "$BEFEHL:$DATEI" in
+  umstellen:*.md) [ "$#" -ge 1 ] && [ "$#" -le 2 ] || hilfe ;;
+  umstellen:*) hilfe ;;
+  *:*.rtfd) echo "RTFD mit möglichen Anhängen: $DATEI. Erst prüfen." >&2; exit 3 ;;
+  *:*.rtf) if [ -e "$DATEI"d ]; then echo "RTFD mit möglichen Anhängen: ${DATEI}d. Erst prüfen." >&2; exit 3; fi ;;
+  *:*.md) ;;
+  *) hilfe ;;
+esac
 [ -d "$(dirname "$DATEI")" ] || { echo "Ordner fehlt: $(dirname "$DATEI")" >&2; exit 2; }
 DATEI="$(cd "$(dirname "$DATEI")" && pwd -P)/$(basename "$DATEI")"
 if [ -L "$DATEI" ]; then echo "Symlink wird nicht beschrieben: $DATEI" >&2; exit 2; fi
@@ -35,14 +43,14 @@ GELESEN="$K.gelesen"   # Kopie beim letzten Lesen
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/zwischenrufe.XXXXXX")"
 WIEDER_AUF=nein
 ende() {
-  if [ "$WIEDER_AUF" = ja ]; then open -g -a TextEdit "$DATEI" </dev/null || true; fi
+  if [ "$WIEDER_AUF" = ja ] || [ -f "$TMP/reopen" ]; then open -g -a TextEdit "$DATEI" </dev/null || echo "Öffnen fehlgeschlagen: $DATEI" >&2; fi
   if [ -d "$TMP" ]; then find "$TMP" -type f -delete; rmdir "$TMP" 2>/dev/null || true; fi
 }
 trap ende EXIT
 
 marken() { grep -acE "$MARKE_RE" "$1" || true; }
 glatt() { tr -d '[:space:]' < "$1"; }
-gleich() { [ "$(glatt "$1")" = "$(glatt "$2")" ]; }
+gleich() { cmp -s "$1" "$2"; }
 hat_text() { [ -n "$(printf '%s' "$1" | sed 's/&gt;//g' | tr -d '[:space:]>')" ]; }
 
 # Zeile der Marke, ab der Neues beginnt. Nach einer Skript-Antwort ist das ihre eigene Marke,
@@ -84,42 +92,324 @@ handoff_hinweis() {
 }
 
 zeigen() {
-  cp "$DATEI" "$TMP/jetzt"
+  editor_pruefen "$STAND"
   local n; n="$(neues "$TMP/jetzt")"
   if [ -n "$n" ]; then printf '%s\n' "$n"; else echo 'Keine neuen Zwischenrufe.'; fi
   if [ "$1" = merken ]; then merke "$TMP/jetzt" "$GELESEN"; fi
   handoff_hinweis "$1"
 }
 
-# Sichert und schließt genau dieses Dokument in TextEdit, damit Getipptes nicht verloren geht.
-editor_schliessen() {
-  command -v osascript >/dev/null 2>&1 || return 0
-  local laeuft stand
-  laeuft="$(osascript -e 'application "TextEdit" is running' 2>/dev/null </dev/null)" || laeuft='?'
-  case "$laeuft" in false) return 0 ;; true) ;; *) echo 'Editorzustand unbekannt, nichts angehängt.' >&2; return 1 ;; esac
-  stand="$(LC_ALL=en_US.UTF-8 osascript - "$DATEI" 2>/dev/null <<'OSA'
-on run argv
-  set wanted to item 1 of argv
-  with timeout of 20 seconds
-    tell application "TextEdit"
-      repeat with d in documents
-        if path of d is wanted then
-          close d saving yes
-          return "geschlossen"
-        end if
-      end repeat
-    end tell
-  end timeout
-  return "nicht offen"
-end run
-OSA
-)" || stand='?'
-  case "$stand" in
-    geschlossen) WIEDER_AUF=ja ;;
-    'nicht offen') ;;
-    *) echo 'Editorzustand unbekannt, nichts angehängt.' >&2; return 1 ;;
-  esac
+editor_pruefen() {
+  PYTHONUTF8=1 python3 "$(dirname "$0")/zwischenrufe_editor.py" "$BEFEHL" "$DATEI" "$1" "$TMP"
 }
+
+# RTF: use the same editor protocol as Markdown. Capture stdin before closing.
+if [ "$BEFEHL" = umstellen ]; then
+  case "$1" in *.rtf) ;; *) hilfe ;; esac
+  [ -d "$(dirname "$1")" ] || hilfe
+  cp "$DATEI" "$TMP/alt.md"
+  neues "$TMP/alt.md" > "$TMP/offen"
+  DATEI="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
+  shift
+fi
+if [[ "$DATEI" == *.rtf ]]; then
+  SCHLUESSEL="$(printf '%s' "$DATEI" | shasum -a 256 | cut -d' ' -f1)"
+  RTF_STAND="$STAND/$SCHLUESSEL"
+  case "$BEFEHL" in
+    neu|umstellen) [ "$#" -le 1 ] || hilfe ;;
+    lesen|zeigen|pruefen)
+      [ "$#" -eq 0 ] || hilfe
+      if [ "$BEFEHL" != pruefen ]; then editor_pruefen "$RTF_STAND"; fi
+      ;;
+    antworten)
+      [ "$#" -eq 1 ] || hilfe
+      if [ "$1" = - ]; then cat > "$TMP/antwort"
+      else [ -f "$1" ] || hilfe; cat < "$1" > "$TMP/antwort"; fi
+      grep -aq '[^[:space:]]' "$TMP/antwort" || hilfe
+      [ "$(head -c 5 "$DATEI")" = '{\rtf' ] || { echo 'Keine RTF-Datei.' >&2; exit 2; }
+      if [ ! -f "$RTF_STAND/eingang.md" ] || [ ! -f "$RTF_STAND/format.json" ] || [ ! -s "$RTF_STAND/gelesen" ]; then
+        echo 'Kein gelesener RTF-Stand. Erst lesen und Zustandsordner prüfen.' >&2
+        exit 3
+      fi
+      editor_pruefen "$RTF_STAND" || exit 3
+      WIEDER_AUF=ja
+      ;;
+    *) hilfe ;;
+  esac
+  PYTHONUTF8=1 python3 - "$(dirname "$0")" "$BEFEHL" "$DATEI" "$RTF_STAND" "$TMP" "$MARKE" \
+    "$(date '+%d.%m.%Y, %H:%M')" "$@" <<'PY'
+import difflib
+import fcntl
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+_, scripts, action, filename, state, temp, marker, now, *args = sys.argv
+sys.path.insert(0, scripts)
+from handoff_common import publish_new, replace_checked
+from render_rtf import Paragraph, inbox_read, inbox_render, reply_paragraph
+
+path = Path(filename)
+root = Path(state)
+source, metadata = root/'eingang.md', root/'format.json'
+seen, backup = root/'gelesen', root/'vorher.rtf'
+blank = Paragraph('')
+field = Paragraph('>>> ')
+input_rows = [field, blank, blank]
+header_size = 4 + len(input_rows)
+
+
+def abort(message, code=3):
+    print(message, file=sys.stderr)
+    raise SystemExit(code)
+
+
+def paragraphs(text):
+    return [Paragraph(s) for s in text.split('\n')]
+
+
+def head(title):
+    return [Paragraph(filename), Paragraph('Stand: '+now), Paragraph(title), Paragraph(marker), *input_rows]
+
+
+def migrate():
+    old = (Path(temp)/'alt.md').read_text()
+    pending = (Path(temp)/'offen').read_text().removesuffix('\n')
+    # A legacy marker introduces the question AND its following reply.
+    # Keep even the old header, separators and empty lines in the transcript.
+    boundaries = [m.start() for m in re.finditer(
+        r'(?m)^[ \t#*_]*'+marker+r'[ \t:*_]*$', old)]
+    # Some earlier files have only a closing marker and use horizontal
+    # rules to separate exchanges. Keep their empty footer below the history.
+    footer = ''
+    if boundaries and not old[boundaries[-1]:].split('\n', 1)[-1].strip(' >\t\n'):
+        last = boundaries.pop()
+        old, footer = old[:last], old[last:]
+    if not boundaries:
+        boundaries = [m.start() for m in re.finditer(r'(?m)^---[ \t]*$', old)]
+    if not boundaries:
+        return paragraphs(old+footer), pending
+    prefix = old[:boundaries[0]]
+    chunks = [old[a:b] for a, b in zip(boundaries, boundaries[1:]+[len(old)])]
+    return paragraphs('\n'.join([*reversed(chunks), prefix+footer])), pending
+
+
+def check_path():
+    if path.is_symlink():
+        abort('Symlink wird nicht beschrieben.', 2)
+    if path.with_suffix('.rtfd').exists():
+        abort('RTFD mit möglichen Anhängen. Erst prüfen.')
+
+
+def publish(rows, gold, pending='', previous=None):
+    gold.update(range(4, header_size))
+    data, rows = inbox_render(rows, gold, path)
+    md = ('\n'.join(r.markdown if r.markdown is not None else r.text for r in rows)+'\n').encode()
+    # Store display text separately only where it differs from the Markdown.
+    # Never reparse an old link against a possibly changed file system.
+    formats = {}
+    for i, row in enumerate(rows):
+        if row.role:
+            formats[i] = dict(role=row.role, spans=row.spans)
+            if row.markdown is not None and row.markdown != row.text:
+                formats[i]['visible'] = row.text
+    info = dict(gold=sorted(gold), links={i:r.links for i,r in enumerate(rows) if r.links},
+                formats=formats, header_size=header_size,
+                pending=pending, digest=hashlib.sha256(md).hexdigest())
+    check_path()
+    if previous is None:
+        publish_new(path, data, mode=0o644)
+    else:
+        def unchanged():
+            check_path()
+            if not path.is_file() or path.read_bytes() != previous:
+                abort('Datei hat sich gerade geändert. Erneut lesen.')
+        unchanged()
+        replace_checked(backup, previous)
+        replace_checked(path, data, unchanged, mode=0o644)
+    replace_checked(source, md)
+    replace_checked(metadata, json.dumps(info, ensure_ascii=False).encode())
+    replace_checked(seen, data if not pending else b'')
+    print('angelegt:' if previous is None else 'beantwortet:', path)
+
+
+def load():
+    md = source.read_bytes()
+    info = json.loads(metadata.read_bytes())
+    if hashlib.sha256(md).hexdigest() != info['digest']:
+        abort('Markdown und Formatstand widersprechen sich. Bitte prüfen.')
+    rows = []
+    for i, line in enumerate(md.decode().removesuffix('\n').split('\n')):
+        links = tuple(map(tuple, info['links'].get(str(i), [])))
+        fmt = info.get('formats', {}).get(str(i), {})
+        visible = fmt.get('visible')
+        rows.append(Paragraph(line if visible is None else visible, links,
+                              line if visible is not None else None, fmt.get('role', ''),
+                              tuple(map(tuple, fmt.get('spans', [])))))
+    return rows, set(info['gold']), info['pending'], info.get('header_size', 5)
+
+
+def show(rows):
+    for row in rows:
+        print(row.text)
+        for _, _, url in row.links:
+            if url not in row.text:
+                print('  ↳', url)
+
+
+def edits(old, current, previous_header=0):
+    # Anchor both ends first. SequenceMatcher ignores frequent paragraphs
+    # (including empty ones) as anchors in long, repetitive transcripts.
+    first, a, b = 0, len(old), len(current)
+    while first < min(a, b) and old[first] == current[first]:
+        first += 1
+    while min(a, b) > first and old[a-1] == current[b-1]:
+        a -= 1
+        b -= 1
+    yield 'equal', 0, first, 0, first
+    # Empty input slots may match at either edge, never in the middle of
+    # dictation. An interior blank belongs to the user's paragraph break.
+    before = old[first:a]
+    for i in range(max(first, 5), min(a, previous_header)):
+        before[i-first] = object()
+    diff = difflib.SequenceMatcher(None, before, current[first:b])
+    for op, i, j, k, n in diff.get_opcodes():
+        yield op, first+i, first+j, first+k, first+n
+    yield 'equal', a, len(old), b, len(current)
+
+
+def read_saved(data, old):
+    rows = inbox_read(data)
+    plain_copy = not any(row.links for row in rows)
+    # A plain-text copy may be pasted alongside live fields. Recover missing
+    # fields by aligned paragraph and range, never by label lookup. A new
+    # destination at the same range is an edit and always wins.
+    for op, a, b, c, d in edits([r.text for r in old], [r.text for r in rows]):
+        if op == 'equal':
+            for i, j in zip(range(a,b), range(c,d)):
+                previous, saved = old[i], rows[j]
+                if not plain_copy and previous.markdown is None:
+                    continue
+                if not previous.links or previous.links == saved.links:
+                    continue
+                missing = [(x,y,url) for x,y,url in previous.links
+                           if not any(start < y and stop > x for start,stop,_ in saved.links)]
+                if missing:
+                    rows[j] = Paragraph(saved.text, tuple(sorted([*saved.links, *missing])))
+    return rows
+
+
+def changes(old, current, previous_gold, pending, previous_header, display):
+    # Compare complete paragraphs, including their link targets. Never use a
+    # character diff on a long paragraph. The saved version wins every edit.
+    gold, quotes, history = set(), [], []
+    if pending:
+        quotes.extend(paragraphs(pending))
+        if display:
+            print(pending)
+    for op, a, b, c, d in edits(old, current, previous_header):
+        if op == 'equal':
+            for i in range(a,b):
+                if i >= previous_header:
+                    if i in previous_gold:
+                        gold.add(len(history))
+                    history.append(old[i])
+            continue
+        if display:
+            if op == 'delete':
+                print('[gelöscht]')
+                show(old[a:b])
+            show(current[max(0,c-1):d+1])
+        for j in range(c,d):
+            row = current[j]
+            quotes.append(row)
+            # Moves from the field go into the new exchange once. Preserve
+            # every edit in the history in place as well as quoting it above.
+            if b > previous_header:
+                gold.add(len(history))
+                history.append(row)
+    if display and not pending and old == current:
+        print('Keine neuen Zwischenrufe.')
+    return quotes, history, gold
+
+
+def run():
+    check_path()
+    if action in ('neu', 'umstellen'):
+        if path.exists():
+            abort('Ziel existiert bereits.', 2)
+        title = args[0] if args else 'Zwischenrufe'
+        if '\n' in title or '\r' in title:
+            abort('Titel muss einzeilig sein.', 2)
+        history, pending = migrate() if action == 'umstellen' else ([], '')
+        publish(head(title)+history, set(), pending)
+        return
+    data = path.read_bytes() if action == 'pruefen' else (Path(temp)/'jetzt').read_bytes()
+    if not source.exists() or not metadata.exists():
+        abort('Zustand fehlt. RTF und Zustandsordner prüfen.')
+    old, gold, pending, previous_header = load()
+    try:
+        current = read_saved(data, old)
+    except (ValueError, subprocess.SubprocessError) as error:
+        abort('RTF nicht lesbar: '+str(error))
+    dirty = bool(pending) or old != current
+    read = seen.read_bytes() if seen.exists() else b''
+    # TextEdit can rewrite fonts or the colour table on save.
+    same = data == read or (read and current == read_saved(read, old))
+    if action == 'pruefen':
+        if dirty and not same:
+            abort('Ungelesene Zwischenrufe.', 4)
+        if current[3:4] != [Paragraph(marker)]:
+            abort('Eingangsmarke fehlt.', 6)
+        if dirty:
+            abort('Gelesen, aber noch nicht beantwortet.', 5)
+        if current[4:previous_header] != input_rows[:previous_header-4]:
+            abort('Leeres Eingabefeld fehlt.', 6)
+        print('Alles gelesen und beantwortet, Eingangsmarke steht.')
+        return
+    quotes, history, preserved = changes(old, current, gold, pending, previous_header,
+                                         action != 'antworten' or not same)
+    if action == 'zeigen':
+        return
+    if action == 'lesen':
+        sys.stdout.flush()
+        replace_checked(seen, data)
+        return
+    if not same:
+        abort('Neues seit dem Lesen. Erst lesen und Antwort ergänzen.')
+    answer = (Path(temp)/'antwort').read_text().replace('ZEITMARKE', now)
+    if not answer.strip():
+        abort('Antwort ist leer.', 2)
+    rows = head(old[2].text)
+    rows.append(Paragraph('─'*24, role='rule'))
+    if quotes:
+        rows.append(Paragraph('Dein Zwischenruf', role='label'))
+        rows.extend(Paragraph(row.text, row.links, role='quote') for row in quotes)
+    rows.append(Paragraph('Antwort · '+now, role='label'))
+    rows.extend(reply_paragraph(line, path) for line in answer.removesuffix('\n').split('\n'))
+    rows.append(blank)
+    highlight = {len(rows)+i for i in preserved}
+    publish(rows+history, highlight, previous=data)
+
+
+try:
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    with (root/'lock').open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        run()
+except (OSError, ValueError, subprocess.SubprocessError) as error:
+    abort(str(error), 2)
+PY
+  case "$BEFEHL" in
+    neu|umstellen) WIEDER_AUF=ja ;;
+    lesen) handoff_hinweis merken ;;
+    zeigen) handoff_hinweis nicht ;;
+  esac
+  exit 0
+fi
 
 case "$BEFEHL" in
 neu)
@@ -143,8 +433,7 @@ antworten)
   fi
   [ -n "$(glatt "$TMP/antwort")" ] || { echo 'Antwort ist leer.' >&2; exit 2; }
   if [ ! -f "$GELESEN" ]; then echo "Erst lesen: zwischenrufe.sh lesen \"$DATEI\"" >&2; exit 3; fi
-  editor_schliessen || exit 3
-  cp "$DATEI" "$TMP/jetzt"
+  editor_pruefen "$STAND" || exit 3
   if ! gleich "$TMP/jetzt" "$GELESEN"; then
     echo 'ABBRUCH, nichts angehängt. Neues seit dem Lesen; erst „lesen“, dann Antwort ergänzen:' >&2
     neues "$TMP/jetzt"
@@ -152,13 +441,27 @@ antworten)
   fi
   Z="$(date '+%d.%m.%Y, %H:%M')"
   if [ -n "$(neues "$TMP/jetzt")" ]; then NEUE=ja; else NEUE=nein; fi
-  { sed "2s/^Stand: .*/Stand: $Z/" "$TMP/jetzt"
+  { sed -E "2s/^Stand: [0-9]{2}\\.[0-9]{2}\\.[0-9]{4}, [0-9]{2}:[0-9]{2}$/Stand: $Z/" "$TMP/jetzt"
     printf '\n\n---\n\n'
     sed "s/ZEITMARKE/$Z/g" "$TMP/antwort"
     printf '\n\nNeue Zwischenrufe gelesen: %s\n\nZWISCHENRUFE BIS HIER BEARBEITET — %s\n\n%s\n\n>>> \n' "$NEUE" "$Z" "$MARKE"
   } > "$TMP/fertig"
-  if ! cmp -s "$DATEI" "$TMP/jetzt"; then echo 'ABBRUCH: Datei hat sich gerade geändert. Erneut lesen.' >&2; exit 3; fi
-  cat "$TMP/fertig" > "$DATEI"
+  PYTHONUTF8=1 python3 - "$(dirname "$0")" "$DATEI" "$TMP" <<'PY'
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from handoff_common import replace_checked
+
+path, temp = map(Path, sys.argv[2:])
+previous = (temp/'jetzt').read_bytes()
+
+def unchanged():
+    if path.is_symlink() or not path.is_file() or path.read_bytes() != previous:
+        print('ABBRUCH: Datei hat sich gerade geändert. Erneut lesen.', file=sys.stderr)
+        raise SystemExit(3)
+
+replace_checked(path, (temp/'fertig').read_bytes(), unchanged, mode=path.stat().st_mode & 0o777)
+PY
   merke "$TMP/fertig" "$BASIS"; merke "$TMP/fertig" "$GELESEN"
   echo "angehängt: $DATEI ($Z), neue Zwischenrufe: $NEUE"
   ;;

@@ -10,7 +10,7 @@ description: Handoff, Welle, Zwischenrufe und sichere Wiederaufnahme. Nutzen bei
 1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`.
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest.
-   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Exit 3 heißt: Seit dem Lesen kam etwas dazu. Erneut lesen, Antwort ergänzen, wiederholen.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
    Das Skript (im Skillverzeichnis) setzt „AB HIER NEUE ZWISCHENRUFE“ und `>>>`; schreibe Antworten und Marken nie von Hand hinein.
@@ -42,10 +42,10 @@ Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) les
 <!-- rule:WH-04 -->
 ## 4. Dokumente
 
-- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach die Zwischenrufe-Datei. Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.md "Titel"`.
+- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.rtf "Titel"`.
 - **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen. Die Datei entsteht direkt im Archivordner und bleibt dort.
 - **Sichttests:** selbst testen, dann markierte Bilder oder einen Film zeigen ([Sichtprüfung](references/visual-review.de.md)).
-- **RTF-Zwilling:** nur mit `scripts/handoff-rtf.sh`; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen.
+- **Handoff-RTF:** nur mit `scripts/handoff-rtf.sh`; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen.
 
 <!-- rule:WH-05 -->
 ## 5. Optionale Hilfen
@@ -55,6 +55,6 @@ Nur mit Erlaubnis einrichten: [Hooks](templates/hooks/README.de.md), die ungeles
 <!-- rule:WH-06 -->
 ## 6. Abschließen
 
-Eingang erneut lesen, geforderte Prüfungen ausführen, nur eigene Pfade geändert? Dann Bericht schreiben: erledigt, offen, laufend, je mit Beleg ([Beleggrenzen](references/evidence-scope.de.md)) und nächstem Schritt.
+Eingang erneut lesen. Oben im RTF das leere Goldfeld prüfen. Geforderte Prüfungen ausführen und bestätigen, dass nur eigene Pfade geändert wurden. Dann Bericht schreiben: erledigt, offen, laufend, je mit Beleg ([Beleggrenzen](references/evidence-scope.de.md)) und nächstem Schritt.
 
 Saubere Welle (alle Arbeiter fertig, blinde Prüfung bestanden, Vollsuite grün): ohne Rückfrage bauen, tauschen, veröffentlichen und das Handoff schreiben, soweit autorisiert. Offene Agentenmeldungen kommen unter „Laufend und offen“. Bei roten Tests, ungeklärtem Befund oder blockiertem Arbeiter nennst du die Lücke und schlägst den nächsten Schritt vor.

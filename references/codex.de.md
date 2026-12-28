@@ -40,11 +40,11 @@ Eine Codex-Chefsitzung überspringt genau diese Punkte gern. Jeder ist eine Schr
 - [ ] Jeder Zeitstempel kommt beim Schreiben aus `date`, nie aus einer Schätzung.
 - [ ] Erste Zeile jedes Handoffs, Berichts und jeder Zwischenrufe-Datei: der eigene absolute Pfad; zweite Zeile: der Stand aus `date`.
 - [ ] Das neue Handoff entsteht direkt im Archivordner des Projekts und wird nie verschoben; ein beantwortetes Handoff wird nie überschrieben.
-- [ ] Genau ein Eingang: bis zum Wellenstart der Handoff-Fuß, danach die Zwischenrufe-Datei als `.md` bis zum nächsten Handoff.
+- [ ] Genau ein Eingang: bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07) bis zum nächsten Handoff.
 - [ ] Vor dem Schreiben das [Handoff-Format](handoff-format.de.md) vollständig öffnen; „Ich kenne das Format" zählt nicht.
 - [ ] Den Vorgänger ungefiltert lesen, erste bis letzte Zeile — nichts abschneiden, nicht nur nach Antwortmarkern greppen.
 - [ ] Bündel am Wellenende: bauen, installieren, im Rahmen der Freigabe committen und pushen, Handoff schreiben und öffnen — in einem Durchgang; ausstehende Berichte kommen unter „Laufend und ausstehend".
-- [ ] RTF nur über `scripts/handoff-rtf.sh`.
+- [ ] Handoff-RTF über `scripts/handoff-rtf.sh`, Zwischenrufe über `scripts/zwischenrufe.sh` (RT-07).
 
 <!-- rule:CDX-06 -->
 ## Vorprüfung verketteter Läufe

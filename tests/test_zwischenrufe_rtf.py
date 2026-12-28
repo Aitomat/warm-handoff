@@ -1,0 +1,405 @@
+"""RTF-Eingang. Editor und Öffnen sind ausschließlich die Attrappen aus Basis."""
+from pathlib import Path
+import json
+import os
+import re
+import subprocess
+import time
+import unittest
+
+from test_zwischenrufe import Basis, HOOK, MARKE
+
+
+class RtfTests(Basis):
+    def setUp(self):
+        super().setUp()
+        self.alt = self.datei
+        self.datei = self.alt.with_suffix(".rtf")
+        self.state = Path(self.env["WARM_HANDOFF_STATE"])
+
+    def text(self):
+        return subprocess.check_output(["textutil", "-convert", "txt", "-stdout", self.datei], text=True)
+
+    def ersetze(self, alt, neu):
+        raw = self.datei.read_text()
+        self.assertIn(alt, raw)
+        self.datei.write_text(raw.replace(alt, neu, 1))
+
+    def antwort(self, text, **env):
+        result = self.antworte(text, **env)
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_editor_meldet_erfolg_ohne_zu_sichern(self):
+        self.check_ignored_save()
+
+    def test_oben_neu_und_drei_antworten(self):
+        self.neu()
+        self.assertEqual(self.ruf("neu").returncode, 2)
+        for i in range(3):
+            lines = self.text().splitlines()
+            self.assertEqual(lines[0], str(self.datei))
+            self.assertTrue(lines[1].startswith("Stand: "))
+            self.assertEqual([x for x in lines[2:] if x.strip()][:3], ["Welle 7", MARKE, ">>> "])
+            self.assertEqual(self.datei.stat().st_mode & 0o777, 0o644)
+            self.ersetze(">>> ", f">>> Wunsch {i}")
+            self.assertIn(f"Wunsch {i}", self.ruf("zeigen").stdout)
+            self.assertEqual(self.ruf("pruefen").returncode, 4)
+            self.assertIn(f"Wunsch {i}", self.ruf("lesen").stdout)
+            self.assertEqual(self.ruf("pruefen").returncode, 5)
+            before = self.datei.read_bytes()
+            self.antwort(f"Ergebnis {i} ZEITMARKE")
+            self.assertIn(before, [p.read_bytes() for p in self.state.rglob("*.rtf")])
+            self.assertEqual(self.ruf("pruefen").returncode, 0)
+        text = self.text()
+        self.assertNotIn("ZEITMARKE", text)
+        self.assertEqual(text.count(MARKE), 1)
+        self.assertLess(text.index(">>> "), text.index("Wunsch 2"))
+        for i in (2, 1):
+            self.assertLess(text.index(f"Ergebnis {i}"), text.index(f"Wunsch {i-1}"))
+            self.assertLess(text.index(f"Wunsch {i}"), text.index(f"Ergebnis {i-1}"))
+        self.assertEqual(list(self.projekt.iterdir()), [self.datei])
+
+    def test_mitten_im_text_geaendert_geloescht_und_userantwort(self):
+        self.neu()
+        self.antwort("Vorne\nAlt\nHinten\nZu entfernen\nFrage\n>>>Userantwort: \nEnde")
+        self.ersetze("Alt", r"Alt plus\par **Bitte**")
+        self.ersetze("Zu entfernen\\par", "\\par")
+        self.ersetze("Userantwort: ", "Userantwort: Ja!")
+        gelesen = self.ruf("lesen").stdout
+        for wort in ("Vorne", "Alt plus", "**Bitte**", "Hinten", "Ja!"):
+            self.assertIn(wort, gelesen)
+        self.antwort("Auswertung")
+        self.antwort("Nachtrag")
+        for text in (self.text(), next(self.state.rglob("*.md")).read_text()):
+            self.assertIn("Vorne\nAlt plus\n**Bitte**\nHinten\n\nFrage\n>>>Userantwort: Ja!\nEnde", text)
+            self.assertLess(text.index("**Bitte**"), text.index("Auswertung"))
+            self.assertNotIn("Zu entfernen", text)
+        self.assertEqual(self.ruf("lesen").stdout.strip(), "Keine neuen Zwischenrufe.")
+
+    def test_neues_beim_sichern_und_editor_unklar(self):
+        self.neu()
+        saved = self.datei.read_bytes()
+        for env in (dict(EDITOR_STATE="?"), dict(LAEUFT="?")):
+            self.assertEqual(self.antworte(**env).returncode, 3)
+            self.assertEqual(saved, self.datei.read_bytes())
+        self.ersetze(">>> ", ">>> Hallo")
+        self.assertEqual(self.antworte().returncode, 3)
+        self.ruf("lesen")
+        fake = self.root / "bin/osascript"
+        fake.write_text(fake.read_text().replace('script=', '''sed 's/Hallo/Hallo Zusatz/' "$2" > "$2.tmp"
+mv "$2.tmp" "$2"
+script='''))
+        lauf = self.antworte()
+        self.assertEqual(lauf.returncode, 3)
+        self.assertIn("Zusatz", lauf.stdout)
+        self.assertNotIn("Geplant", self.text())
+        self.assertIn("close d saving yes", self.calls.read_text())
+        self.assertEqual(self.antworte().returncode, 3)
+
+    def test_auch_geschlossen_im_hintergrund_oeffnen(self):
+        self.neu()
+        for env in (dict(LAEUFT="false"), dict(EDITOR_STATE="nicht offen")):
+            self.calls.write_text("")
+            self.antwort("Antwort", **env)
+            self.assertIn(f"open -g -a TextEdit {self.datei}", self.calls.read_text())
+
+    def test_links_gold_sonderzeichen_und_fremde_schrift(self):
+        self.neu()
+        bild = self.projekt / "Bild eins.png"
+        bild.touch()
+        original = f"Grüße 👩🏽‍💻 ⟦Screenshot: {bild}⟧ ⟦Kopie: „**ja**“⟧ https://example.org/a"
+        data = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "txt", "-stdin", "-stdout"],
+                                       input=self.text().replace(">>> ", ">>> "+original).encode())
+        self.datei.write_bytes(data)
+        self.assertIn(original, self.ruf("lesen").stdout)
+        self.antwort("❗ Prüfen\n>>>Userantwort: \n[Beleg](https://example.org/b)")
+        self.ersetze("Userantwort: ", r"Userantwort: {\fs12 winzig} {\field{\*\fldinst{HYPERLINK "
+                     r'"https://example.org/c"}}{\fldrslt hier}}')
+        self.assertIn("winzig hier", self.ruf("lesen").stdout)
+        self.antwort("OK")
+        self.assertIn(original, self.text())
+        raw = self.datei.read_text()
+        for target in [bild.as_uri(), *("https://example.org/"+x for x in "abc")]:
+            self.assertIn(f'HYPERLINK "{target}"', raw)
+        quote = next(s for s in raw.splitlines() if "Kopie" in s)
+        self.assertIn(r"\fs36", quote)
+        self.assertNotIn(r"\chcbpat1", quote)
+        for word in (">>> ", "winzig", "Pr\\u252?fen"):
+            line = next(s for s in raw.splitlines() if word in s)
+            for code in (r"\fs36", r"\chcbpat1", r"\cf2"):
+                self.assertIn(code, line)
+
+    def test_rtfd_und_bild_stoppen(self):
+        self.neu()
+        bundle = self.datei.with_suffix(".rtfd")
+        bundle.mkdir()
+        self.assertIn("rtfd", self.ruf("lesen").stderr.lower())
+        self.assertNotEqual(self.antworte().returncode, 0)
+        bundle.rmdir()
+        self.ersetze(">>> ", r">>> {\pict\pngblip 0000}")
+        vorher = self.datei.read_bytes()
+        self.assertNotEqual(self.ruf("lesen").returncode, 0)
+        self.assertNotEqual(self.antworte().returncode, 0)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+
+    def test_umstellen_und_unbeantwortetes(self):
+        ziel, self.datei = self.datei, self.alt
+        self.neu()
+        for i in range(2):
+            self.schreibe(f"Frage {i} **wörtlich**\n")
+            self.ruf("lesen")
+            self.antwort(f"Antwort {i} 🐝")
+        self.schreibe("Noch offen\n")
+        vorher = self.alt.read_bytes()
+        lauf = self.ruf("umstellen", str(ziel), "Weiter")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertEqual(self.ruf("umstellen", str(ziel)).returncode, 2)
+        self.assertEqual(vorher, self.alt.read_bytes())
+        self.datei = ziel
+        text = self.text()
+        self.assertLess(text.index("Antwort 1"), text.index("Antwort 0"))
+        for line in vorher.decode().splitlines():
+            self.assertIn(line, text)
+        self.assertIn("Noch offen", self.ruf("lesen").stdout)
+        self.antwort("Erledigt")
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        raw = self.datei.read_text()
+        pos = raw.rindex(MARKE)
+        self.datei.write_text(raw[:pos]+raw[pos:].replace(MARKE, MARKE+r"\par Sp\u228?ter", 1))
+        self.assertIn("Später", self.ruf("lesen").stdout)
+        self.antwort("Verstanden")
+        self.assertIn(MARKE+"\nSpäter", self.text())
+
+    def test_umstellen_bei_nur_einer_schlussmarke(self):
+        ziel, self.datei = self.datei, self.alt
+        first = "---\nFrage eins\nAntwort eins\n"
+        second = "---\nFrage zwei\nAntwort zwei\n"
+        old = "# Alt\n"+first+second+MARKE+"\n>>> \n"
+        self.datei.write_text(old)
+        result = self.ruf("umstellen", str(ziel))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.datei = ziel
+        text = self.text()
+        self.assertLess(text.index(second), text.index(first))
+        self.assertLess(text.index(second), text.rindex(MARKE))
+        self.assertEqual(self.alt.read_text(), old)
+
+    def test_fremde_rtf_bleibt_offen_und_unveraendert(self):
+        data = rb"{\rtf1\ansi Other\par}"
+        self.datei.write_bytes(data)
+        self.assertNotEqual(self.antworte().returncode, 0)
+        self.assertEqual(self.calls.read_text(), "")
+        self.assertEqual(self.datei.read_bytes(), data)
+
+    def test_cocoa_tabelle_und_veraendertes_linkziel(self):
+        self.neu()
+        self.antwort("Siehe [Details](https://example.org/alt)")
+        self.ersetze(">>> ", r">>> \par \trowd\cellx2000\cellx4000\intbl Links\cell Rechts\cell\row\pard Ende")
+        saved = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "rtf",
+                                         "-stdout", self.datei])
+        self.datei.write_bytes(saved)
+        self.assertIn("Links\nRechts", self.ruf("lesen").stdout)
+        self.ersetze("example.org/alt", "example.org/neu")
+        self.assertEqual(self.antworte().returncode, 3)
+        self.assertIn("example.org/neu", self.ruf("lesen").stdout)
+        self.antwort("Neu verlinkt")
+        self.assertIn("Links\nRechts", self.text())
+        self.assertIn('HYPERLINK "https://example.org/neu"', self.datei.read_text())
+
+    def test_zeilenumbruch_oben_und_ersetzter_text_mit_gleichen_zeilen(self):
+        self.neu()
+        self.antwort("Rand\n" + "Wiederholt\n"*500 + "Schluss")
+        self.ersetze(">>> ", r">>> \par Nach Return")
+        lauf = self.ruf("lesen")
+        self.assertIn("Nach Return", lauf.stdout)
+        self.assertNotIn("Schluss", lauf.stdout)
+        self.antwort("Oben")
+        self.assertEqual(self.text().count("Nach Return"), 1)
+        self.ersetze("Rand", "Korrektur")
+        self.assertNotIn("Schluss", self.ruf("lesen").stdout)
+        self.antwort("Mitte")
+        self.assertEqual(self.text().count("Wiederholt"), 500)
+
+    def test_marke_entfernt_und_wiederhergestellt(self):
+        self.neu()
+        self.ersetze(MARKE, "Mein Text")
+        self.assertIn("Mein Text", self.ruf("lesen").stdout)
+        self.assertEqual(self.ruf("pruefen").returncode, 6)
+        self.antwort("Gelesen")
+        self.assertIn("Mein Text", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_hook_waehlt_neueste_datei(self):
+        self.neu()
+        self.ersetze(">>> ", ">>> RTFneu")
+        self.alt.write_text(MARKE+"\n>>> MDneu")
+        for i, (newer, expected) in enumerate([(self.datei, "RTFneu"), (self.alt, "MDneu")]):
+            os.utime(newer, (time.time()+10+i,)*2)
+            result = subprocess.check_output(["python3", HOOK, "prompt"], env=self.env, input=b"{}")
+            self.assertIn(expected, json.loads(result)["hookSpecificOutput"]["additionalContext"])
+
+    def test_aenderung_waehrend_der_rueckpruefung(self):
+        self.neu()
+        vorher = self.datei.read_bytes()
+        fake = self.root / "bin/textutil"
+        fake.write_text("""#!/bin/bash
+if [ ! -e "$RACE" ]; then
+    touch "$RACE"
+    sed 's/>>> />>> Parallel/' "$INBOX" > "$INBOX.tmp"
+    mv "$INBOX.tmp" "$INBOX"
+fi
+exec /usr/bin/textutil "$@"
+""")
+        fake.chmod(0o755)
+        result = self.antworte(RACE=str(self.root/"race"), INBOX=str(self.datei))
+        self.assertEqual(result.returncode, 3)
+        self.assertEqual(self.datei.read_bytes(), vorher.replace(b">>> ", b">>> Parallel"))
+        fake.unlink()
+        self.assertIn("Parallel", self.ruf("lesen").stdout)
+
+    def test_klartext_import_verliert_keine_bestehenden_linkziele(self):
+        self.neu()
+        self.ersetze(">>> ", r'>>> {\field{\*\fldinst HYPERLINK "https://example.org/a"}{\fldrslt Hier}}')
+        self.ruf("lesen")
+        self.antwort("Erste Antwort")
+        data = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "txt", "-stdin", "-stdout"],
+                                       input=self.text().replace(">>> ", ">>> Zweite Frage", 1).encode())
+        self.datei.write_bytes(data)
+        gelesen = self.ruf("lesen").stdout
+        self.assertNotIn(str(self.datei), gelesen)
+        self.antwort("Zweite Antwort")
+        self.assertIn('HYPERLINK "https://example.org/a"', self.datei.read_text())
+        self.assertEqual(self.text().count("Hier"), 1)
+
+    def test_langer_absatz(self):
+        self.neu()
+        lang = "x"*150000
+        self.ersetze(">>> ", ">>> "+lang)
+        start = time.monotonic()
+        self.assertIn(lang, self.ruf("lesen").stdout)
+        self.antwort("Erhalten")
+        self.assertLess(time.monotonic()-start, 3)
+        self.assertIn(lang, self.text())
+
+    def test_format_und_linkziele_nach_zehn_runden(self):
+        self.neu()
+        original = ">>> **wörtlich** [Beleg](https://example.org/user)\n# Original\n\n- `code`\n---"
+        targets = []
+        for i in range(10):
+            # Exercise both Cocoa saves and a plain-text copy without fields.
+            text = self.text()
+            self.assertEqual(text.splitlines()[4:7], [">>> ", "", ""])
+            if i in (0, 5):
+                new = text.replace(">>> ", original if not i else ">>> Mitte", 1)
+                data = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "txt",
+                                                "-stdin", "-stdout"], input=new.encode())
+            else:
+                data = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "rtf",
+                                                "-stdout", self.datei])
+                self.datei.write_bytes(data)
+                self.ersetze(">>> ", f">>> Wunsch {i}")
+                data = self.datei.read_bytes()
+            self.datei.write_bytes(data)
+            result = self.ruf("lesen")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            expected = {0: "wörtlich", 5: "Mitte"}.get(i, f"Wunsch {i}")
+            self.assertIn(expected, result.stdout)
+            self.assertNotIn("Ergebnis", result.stdout)
+            target = f"https://example.org/{i}?x=1&y=2"
+            targets.insert(0, target)
+            self.antwort(f"# Ergebnis {i}\n- **fett** [Beleg]({target})\n1. `code`\n---\nEnde")
+            raw = self.datei.read_text()
+            self.assertEqual(re.findall(r'HYPERLINK "(https://example.org/\d+[^"]*)"', raw), targets)
+            self.assertEqual(self.ruf("pruefen").returncode, 0)
+        md = next(self.state.rglob("eingang.md")).read_text()
+        text = self.text()
+        for content in (md, text):
+            self.assertEqual(content.count(original), 1)
+            self.assertEqual(content.count("Dein Zwischenruf"), 10)
+            self.assertEqual(content.count("Antwort · "), 10)
+        for i, url in enumerate(reversed(targets)):
+            self.assertIn(f"# Ergebnis {i}\n- **fett** [Beleg]({url})", md)
+            self.assertIn(f"Ergebnis {i}\n• fett Beleg\n1. code\n\nEnde", text)
+            self.assertNotIn(url, text)
+        self.assertEqual(raw.count(r"\b fett"), 10)
+        self.assertEqual(raw.count(r"\f1 code"), 10)
+        self.assertEqual(raw.count(r"\li720\fi-360"), 20)
+        self.assertEqual(raw.count(r"\b Antwort "), 10)
+        self.assertEqual(raw.count(r"\b Ergebnis "), 10)
+        self.assertEqual(raw.count(r"\sb360"), 10)
+        self.assertLess(text.index("Dein Zwischenruf"), text.index("Wunsch 9"))
+        self.assertLess(text.index("Wunsch 9"), text.index("Antwort · "))
+        self.assertLess(text.index("Antwort · "), text.index("Ergebnis 9"))
+        self.assertEqual(self.ruf("zeigen").stdout.strip(), "Keine neuen Zwischenrufe.")
+
+    def test_pfade_webadressen_und_fehlende_ziele(self):
+        self.neu()
+        absolute = self.root / "Dokument.md"
+        local = self.root / "Bild eins.png"
+        tilde = self.root / "Notiz.txt"
+        for path in (absolute, local, tilde):
+            path.touch()
+        self.antwort(f"{absolute}, ~/Notiz.txt ⟦Beispiel: {local}⟧ https://example.org/test.\n"
+                     f"[**Datei**](<{local}>) [Fehlt](weg.md) /fehlt/weg.md",
+                     HOME=str(self.root))
+        raw = self.datei.read_text()
+        self.assertEqual(raw.count("HYPERLINK"), 6)
+        for path in (absolute, local, tilde):
+            self.assertIn(path.as_uri(), raw)
+        self.assertIn('HYPERLINK "https://example.org/test"', raw)
+        self.assertIn("Datei Fehlt /fehlt/weg.md", self.text())
+        self.assertNotIn("file:///fehlt", raw)
+
+    def test_goldfeld_mit_zwei_leerzeilen(self):
+        self.neu()
+        self.antwort("Erste Antwort")
+        raw = self.datei.read_text().splitlines()
+        start = next(i for i, line in enumerate(raw) if ">>> " in line)
+        self.assertEqual(self.text().splitlines()[4:7], [">>> ", "", ""])
+        for line in raw[start:start+3]:
+            self.assertIn(r"\fs36", line)
+            self.assertIn(r"\chcbpat1\highlight1\cf2", line)
+        self.assertNotIn(r"\chcbpat1", raw[start+3])
+
+    def test_absatz_im_leeren_goldfeld_mit_appkit(self):
+        from test_rtf_typing_continuation import SWIFT_PROBE
+        self.neu()
+        self.antwort("Agentenantwort")
+        probe, saved = self.root / "probe.swift", self.root / "saved.rtf"
+        probe.write_text(SWIFT_PROBE)
+        result = subprocess.run(["swift", probe, self.datei, saved, ">>> "],
+                                capture_output=True, text=True, env=self.env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        observed = json.loads(result.stdout)
+        self.assertEqual(observed["fontSize"], 18)
+        for channel in observed["foreground"]:
+            self.assertTrue(0 <= channel < 0.2, observed)
+        self.assertGreater(observed["red"], 0.95)
+        self.assertTrue(0.88 < observed["green"] < 0.95)
+        self.assertTrue(0.55 < observed["blue"] < 0.7)
+        self.assertFalse(observed["agentHasBackground"])
+        self.datei.write_bytes(saved.read_bytes())
+        self.assertIn("Erster Absatz\nFortsetzung", self.ruf("lesen").stdout)
+        self.antwort("Verstanden")
+        self.assertEqual(self.text().count("Erster Absatz\nFortsetzung"), 1)
+
+    def test_diktat_in_leerzeile_mit_absatzpause(self):
+        self.neu()
+        lines = self.datei.read_text().splitlines(keepends=True)
+        index = next(i for i, line in enumerate(lines) if ">>> " in line) + 1
+        lines[index] = lines[index].replace(r"\par}", r"Eins\par \par Zwei\par}")
+        self.datei.write_text("".join(lines))
+        self.assertIn("Eins\n\nZwei", self.ruf("lesen").stdout)
+        self.antwort("Drei")
+        self.assertIn("Eins\n\nZwei", self.text())
+
+    def test_ein_verlorenes_feld_neben_aktivem_link(self):
+        self.neu()
+        self.antwort("[Hier](https://example.org/a) und [Hier](https://example.org/b)")
+        self.ersetze(r'{\field{\*\fldinst HYPERLINK "https://example.org/a"}{\fldrslt Hier}}', "Hier")
+        self.ersetze(">>> ", ">>> Weiter")
+        self.assertIn("Weiter", self.ruf("lesen").stdout)
+        self.antwort("Ergänzung")
+        self.assertIn("Hier und Hier", self.text())
+        for suffix in "ab":
+            self.assertEqual(self.datei.read_text().count(f'HYPERLINK "https://example.org/{suffix}"'), 1)

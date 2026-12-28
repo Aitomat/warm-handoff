@@ -15,7 +15,7 @@ A Codex lead has skipped exactly these before. The checklist is in the
 - [ ] Timestamps from `date`, never estimated.
 - [ ] First line = absolute path of the document, second line = as-of time.
 - [ ] New handoff directly in the archive folder; never moved, never overwriting an answered one.
-- [ ] One inbox: handoff footer until wave start, then the interjections file.
+- [ ] One inbox: handoff footer until wave start, then one editable interjections RTF per wave.
 - [ ] Open [handoff format](references/handoff-format.md) in full first.
 - [ ] Read the predecessor unfiltered, first line to last.
 - [ ] Bundle at wave end: build, install, push, handoff — in one pass.
@@ -80,7 +80,9 @@ swallowed answers.
 report: write the handoff, open it, push, report. Outstanding reports belong
 under "running and pending"; they do not hold up completion.
 
-Create, read, answer and check the interjections file only with [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) (`neu` new, `lesen` read, `antworten` reply, `pruefen` check). It shows everything new, aborts if something arrived between read and reply, and writes the end marker itself. Rules: HF-07 in [handoff format](references/handoff-format.md).
+Each wave has **one editable RTF** for interjections and replies. The user dictates into the empty gold `>>> ` at the top and saves with Cmd-S. Their exact words and the reply appear below, newest first. Edits to older passages are picked up too.
+
+Use [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) with `neu FILE.rtf`, `lesen` (read), `zeigen` (preview), `antworten` (reply) and `pruefen` (check). Continue an existing `.md` or use `umstellen OLD.md NEW.rtf [TITLE]` to migrate it. The original stays intact. On exit 3 resolve the cause and read again. See HF-07 in [handoff format](references/handoff-format.md).
 
 ## 3. The four scripts
 
@@ -101,12 +103,13 @@ outside recognized sections point by point as well.
 The Markdown is the agent source; the **RTF is the file the user answers in**.
 Full detail in [RTF on macOS](references/rtf-macos.md).
 
-- Always produce RTF through `scripts/handoff-rtf.sh`. Direct `textutil` is for
+- Always produce handoff RTFs through `scripts/handoff-rtf.sh`. Direct `textutil` is for
   reading and checking only, never for generating.
 - The renderer **refuses any existing target**, symlinks included. A new version
   gets a new file name; the answered file stays untouched.
 - Pass `--project-root` when the project root is known.
-- Behind `>>>`, pasted and typed text stays black on gold at 18 pt, including continuation and the document default. Agent text resets the background; exact control words and evidence scopes are in RT-03/RT-03b of the RTF reference linked above. Interjections stay `.md`.
+- Use `[Label](<docs/Open questions.md>)`, backticks or `⟦Screenshot: /absolute/path with spaces.png⟧` for paths containing spaces.
+- Behind `>>>`, pasted and typed text stays black on gold at 18 pt, including continuation and the document default. Agent text resets the background; exact control words and evidence scopes are in RT-03/RT-03b of the RTF reference linked above.
 - **Archive answered handoffs in `handoff-archiv/`** of the same project
   (`mv`, never `rm`; user 2026-09-13 03:31).
 - After generating, `grep -c "file://" FILE.rtf` must be > 0 as soon as the

@@ -59,18 +59,21 @@ Das Handoff ist fertig, wenn alle 17 vorhanden sind; vor dem Rendern gegen die D
 <!-- rule:HF-07 -->
 ## Zwischenrufe-Datei
 
-`scripts/zwischenrufe.sh` führt die Datei; niemand schreibt Marken oder Antworten von Hand hinein.
+Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld. Darunter folgen Zwischenruf im Wortlaut und Antwort, neueste zuerst.
 
-| Schritt | Befehl | Wirkung |
+| Zeitpunkt | Befehl | Wirkung |
 | --- | --- | --- |
-| Wellenstart | `neu DATEI.md "Titel"` | legt die `.md` im Projektstamm mit Kopf und Endmarke an und öffnet sie in TextEdit im Hintergrund |
-| Jede Nachricht, jedes Aufwachen | `lesen DATEI.md` | zeigt alles Neue, auch Text, den der Nutzer weiter oben eingefügt hat, und merkt sich den Stand; meldet ein geändertes Handoff-RTF |
-| Nach dem Bearbeiten | `antworten DATEI.md ANTWORT.md` | sichert und schließt dieses eine Dokument, hängt Antwort, `Neue Zwischenrufe gelesen: ja/nein`, `ZWISCHENRUFE BIS HIER BEARBEITET — <Uhrzeit>` und `AB HIER NEUE ZWISCHENRUFE` mit leerer `>>>`-Zeile an, öffnet neu |
-| Vor dem Ende des Zugs | `pruefen DATEI.md` | Exit 0: alles gelesen, beantwortet, Endmarke steht |
+| Wellenstart | `neu DATEI.rtf "Titel"` | Datei anlegen und im Hintergrund öffnen |
+| Jede Nachricht, jedes Aufwachen | `lesen DATEI.rtf` | Eingaben überall mit einer Zeile Umgebung zeigen, Stand merken, auf geändertes Handoff hinweisen |
+| Vorschau | `zeigen DATEI.rtf` | Wie lesen, ohne den Stand zu merken |
+| Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
+| Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
-- `antworten` mit Exit 3 hat nichts angehängt: Es kam Neues dazu, `lesen` fehlte oder der Editorstand ist unklar. Beheben und wiederholen, bis es gelingt.
+Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
+
+Laufende `.md` behalten den bisherigen Ablauf mit angehängter Antwort, `Neue Zwischenrufe gelesen: ja/nein` und Endmarke. Zur Umstellung zuerst speichern, dann `umstellen ALT.md NEU.rtf [TITEL]`. Die alte Datei bleibt unberührt. Die RTF enthält die bisherigen Blöcke im Wortlaut, neueste zuerst. Nur dort weiterarbeiten.
+
 - Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen. Offene Fragen an den Nutzer dort wiederholen, bis sie beantwortet sind.
-- Für das Dokument einen Editor nehmen, in den der Nutzer schreiben kann; ein reiner Lese-Viewer ist kein Eingang. RTF ist kein Zwischenrufe-Format.
 - Speichern ist keine Anfrage: keine Dateiwächter, keine Speicher-Hooks. Gelesen wird bei jedem ohnehin stattfindenden Aufwachen.
 
 <!-- rule:HF-08 -->
