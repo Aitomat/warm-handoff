@@ -55,6 +55,7 @@ class PublicSurfaceTests(unittest.TestCase):
         safe_scripts = {"scripts/handoff-rtf.sh", "scripts/render_rtf.py", "scripts/handoff_common.py",
                         "scripts/handoff-pruefen.py", "scripts/sammlung-pruefen.sh",
                         "scripts/sammlung_pruefen.py", "scripts/zwischenrufe.sh", "scripts/zwischenrufe-antwort.sh",
+                        "scripts/zwischenrufe_editor.py",
                         "scripts/statusline-kosten.py", "scripts/mark-image.swift", "scripts/review-video.sh"}
         for package_id, package in MATRIX["packages"].items():
             resources = package["resources"]

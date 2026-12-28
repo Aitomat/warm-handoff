@@ -31,7 +31,8 @@ layout.addTextContainer(container)
 storage.addLayoutManager(layout)
 let view = NSTextView(frame: NSRect(x: 0, y: 0, width: 800, height: 800), textContainer: container)
 
-let marker = (storage.string as NSString).range(of: ">>>Userantwort:")
+let needle = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : ">>>Userantwort:"
+let marker = (storage.string as NSString).range(of: needle)
 guard marker.location != NSNotFound else { fatalError("Answer marker missing") }
 view.setSelectedRange(NSRange(location: NSMaxRange(marker) + 1, length: 0))
 view.insertText("Erster Absatz", replacementRange: view.selectedRange())
@@ -54,6 +55,8 @@ let attrs = reloaded.attributes(at: target.location, effectiveRange: nil)
 let color = attrs[.backgroundColor] as? NSColor
 let font = attrs[.font] as? NSFont
 let rgb = color?.usingColorSpace(.deviceRGB)
+let fore = ((attrs[.foregroundColor] as? NSColor) ?? NSColor.textColor)
+    .usingColorSpace(.deviceRGB)
 let agent = (reloaded.string as NSString).range(of: "Agentenantwort")
 guard agent.location != NSNotFound else { fatalError("Agent reply missing") }
 let agentColor = reloaded.attribute(.backgroundColor, at: agent.location, effectiveRange: nil) as? NSColor
@@ -61,6 +64,7 @@ let payload: [String: Any] = [
     "red": rgb?.redComponent ?? -1,
     "green": rgb?.greenComponent ?? -1,
     "blue": rgb?.blueComponent ?? -1,
+    "foreground": [fore?.redComponent, fore?.greenComponent, fore?.blueComponent].map { $0 ?? -1 },
     "fontSize": font?.pointSize ?? -1,
     "agentHasBackground": agentColor != nil,
 ]

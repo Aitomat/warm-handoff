@@ -24,12 +24,28 @@ class Basis(unittest.TestCase):
         self.calls.write_text("")
         bin_ = self.root / "bin"
         bin_.mkdir()
-        # „Sichern beim Schließen“: hängt $GETIPPT an, wie TextEdit es mit ungesichertem Text täte.
+        # Snapshot before save. A successful Apple event need not persist the text.
         (bin_ / "osascript").write_text(
-            '#!/bin/bash\nif [[ "$*" == *"is running"* ]]; then echo "${LAEUFT:-true}"; exit; fi\n'
-            'cat >> "$CALLS"; printf "osascript %s\\n" "$*" >> "$CALLS"\n'
-            'if [ -n "${GETIPPT:-}" ]; then printf "%s\\n" "$GETIPPT" >> "$2"; fi\n'
-            'echo "${EDITOR_STATE:-geschlossen}"\n')
+            r'''#!/bin/bash
+if [[ "$*" == *"is running"* ]]; then echo "${LAEUFT:-true}"; exit; fi
+script="$(cat)"
+printf '%s\nosascript %s\n' "$script" "$*" >> "$CALLS"
+if [ -n "${EDITOR_STATE:-}" ]; then echo "$EDITOR_STATE"; exit; fi
+if [ -n "${EDITOR_FILE:-}" ]; then
+    cat "$EDITOR_FILE" > "$3"
+elif [[ "$2" == *.rtf ]]; then
+    /usr/bin/textutil -convert txt -stdout "$2" > "$3"
+else
+    cat "$2" > "$3"
+fi
+if [ -n "${GETIPPT:-}" ]; then
+    printf '%s\n' "$GETIPPT" >> "$3"
+    if [[ "$script" == *"save d"* && -z "${SAVE_IGNORED:-}" ]]; then
+        printf '%s\n' "$GETIPPT" >> "$2"
+    fi
+fi
+echo erfasst
+''')
         (bin_ / "open").write_text('#!/bin/bash\nprintf "open %s\\n" "$*" >> "$CALLS"\n')
         for attrappe in bin_.iterdir():
             attrappe.chmod(0o755)
@@ -53,11 +69,53 @@ class Basis(unittest.TestCase):
     def antworte(self, text="Geplant als Thema X.", **env):
         return self.ruf("antworten", "-", stdin=text, **env)
 
+    def check_ignored_save(self):
+        self.neu()
+        self.calls.write_text("")
+        before = self.datei.read_bytes()
+        env = dict(GETIPPT="Noch offen 🐝", SAVE_IGNORED="1")
+        for action in ("zeigen", "lesen"):
+            result = self.ruf(action, **env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn(env["GETIPPT"], result.stdout)
+            self.assertIn("ungesicherte", result.stderr.lower())
+            self.assertEqual(len(result.stderr.splitlines()), 1)
+        calls = self.calls.read_text()
+        for operation in ("save d", "close d", "open -g"):
+            self.assertNotIn(operation, calls)
+        self.calls.write_text("")
+        for i in (1, 2):
+            result = self.antworte(**env)
+            self.assertEqual(result.returncode, 3, result.stderr)
+            self.assertEqual(self.datei.read_bytes(), before)
+            copies = list(Path(self.env["WARM_HANDOFF_STATE"]).rglob("editortext-*.txt"))
+            self.assertEqual(len(copies), i)
+            self.assertTrue(any(str(p) in result.stderr for p in copies))
+            for copy in copies:
+                self.assertTrue(copy.read_text().endswith(env["GETIPPT"]+"\n"))
+                self.assertEqual(copy.stat().st_mode & 0o777, 0o600)
+        calls = self.calls.read_text()
+        self.assertLess(calls.index("text of d"), calls.index("save d"))
+        self.assertLess(calls.index("save d"), calls.index("close d saving yes"))
+        self.assertTrue(calls.rstrip().endswith(f"open -g -a TextEdit {self.datei}"))
+
     def endmarke_am_schluss(self):
         return self.datei.read_text(encoding="utf-8").rstrip().endswith(f"{MARKE}\n\n>>>")
 
 
 class SkriptTests(Basis):
+    def test_editor_meldet_erfolg_ohne_zu_sichern(self):
+        self.check_ignored_save()
+
+    def test_editor_zeilenenden_und_geschuetzte_leerzeichen(self):
+        self.neu()
+        self.schreibe("Doppelt hier\nDoppelt hier\n")
+        snapshot = self.root / "editor"
+        snapshot.write_bytes(self.datei.read_text().replace(" ", "\xa0").replace("\n", "\r").encode())
+        self.assertFalse(self.ruf("lesen", EDITOR_FILE=str(snapshot)).stderr)
+        self.assertEqual(self.antworte(EDITOR_FILE=str(snapshot)).returncode, 0)
+        self.assertEqual(self.antworte(GETIPPT="Doppelt hier", SAVE_IGNORED="1").returncode, 3)
+
     def test_neu_legt_kopf_und_endmarke_an_und_ueberschreibt_nie(self):
         self.neu()
         text = self.datei.read_text(encoding="utf-8")
