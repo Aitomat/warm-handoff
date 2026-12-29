@@ -7,7 +7,7 @@ RTF ist ein optionaler editierbarer Zwilling eines vom Agenten geschriebenen Mar
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich über `scripts/handoff-rtf.sh`, aus dem Repository oder installierten Skillverzeichnis mit absoluten Quell-/Zielpfaden. Baue RTF nicht von Hand nach und rufe `render_rtf.py` nicht direkt auf; `textutil` dient nur dem Lesen und Prüfen.
 
-Dateiname: `<projekt>/handoff-archiv/_handoff-<projekt>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04).
+Dateiname: `<projekt>/handoff-archiv/_handoff-<PROJEKT>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04). Projektname GROSS.
 
 ```sh
 scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt

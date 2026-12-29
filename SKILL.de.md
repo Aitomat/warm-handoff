@@ -43,7 +43,7 @@ Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) les
 <!-- rule:WH-04 -->
 ## 4. Dokumente
 
-- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.rtf "Titel"`.
+- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<PROJEKT>-<datum>-<welle>.rtf "Titel"`. Projektname GROSS.
 - **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen. Die Datei entsteht direkt im Archivordner und bleibt dort.
 - **Sichttests:** selbst testen, dann markierte Bilder oder einen Film zeigen ([Sichtprüfung](references/visual-review.de.md)).
 - **Handoff-RTF:** nur mit `scripts/handoff-rtf.sh`; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen.

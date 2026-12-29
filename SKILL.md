@@ -43,7 +43,7 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 <!-- rule:WH-04 -->
 ## 4. Documents
 
-- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.rtf "Title"`.
+- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<PROJECT>-<date>-<wave>.rtf "Title"`. (Capitals.)
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full. The file is created directly in the archive folder and stays there.
 - **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
 - **Handoff RTF:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.

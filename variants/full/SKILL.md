@@ -54,7 +54,7 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 <!-- rule:WH-04 -->
 ## 4. Documents
 
-- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.rtf "Title"`. Two parallel inboxes lose answers.
+- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<PROJECT>-<date>-<wave>.rtf "Title"`. Two parallel inboxes lose answers. (Capitals.)
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full; it holds the 17-part section order. The file is created directly in the archive folder and stays there, so linked paths hold.
 - **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
 - **Handoff RTF:** Markdown is the source, the RTF is the user's answer document. Create it only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first. Renderer checks, typing in TextEdit and pasting into other apps are three separate proofs.
