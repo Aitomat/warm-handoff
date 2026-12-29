@@ -13,7 +13,7 @@ This variant is for teaching and audits; `warm-handoff` is meant for routine rou
 2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up, including agent reports and timers:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report. It shows everything new, including text further up, and remembers the state.
    - `scripts/zwischenrufe.sh antworten FILE ANSWER.md [--offen OPEN.md]`. Exit 3 means no reply was written, usually because something arrived since the read. Read again, extend the answer, retry.
-   - List unanswered questions below the field. After each RTF reply, `kompakt` keeps the latest three (HF-07).
+   - Keep every user task, test and decision in “Offen von dir”, including everything pending in chat. State what, why, where (clickable link or exact menu path) and since when. Hand off only at session change or wave end. After each RTF reply, `kompakt` keeps the latest three (HF-07).
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
    The script writes "AB HIER NEUE ZWISCHENRUFE" and the empty `>>>` line. Markers written by hand are the most common cause of lost interjections.

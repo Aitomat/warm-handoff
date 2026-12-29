@@ -59,7 +59,7 @@ Das Handoff ist fertig, wenn alle 17 vorhanden sind; vor dem Rendern gegen die D
 <!-- rule:HF-07 -->
 ## Zwischenrufe-Datei
 
-Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld. Darunter folgen Zwischenruf im Wortlaut und Antwort, neueste zuerst.
+Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld.
 
 | Zeitpunkt | Befehl | Wirkung |
 | --- | --- | --- |
@@ -69,7 +69,11 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
-`antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` ersetzt „Offen von dir“ unter dem Eingabefeld. Pro Zeile eine kurze Frage mit eigener Antwortzeile. Eine leere Datei leert die Liste. Neue Nutzerantworten vor dem Antworten mit `lesen` abholen (sonst Exit 3).
+„Offen von dir“ direkt unter dem Eingabefeld enthält alles, was der Nutzer noch tun, testen oder entscheiden muss, auch jeden im Chat genannten offenen Punkt. Beschreibe jeweils, was ansteht, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Die Liste muss Stunden später ohne Chat verständlich sein. Darunter folgen die Zwischenrufe im Wortlaut, neueste zuerst, jeweils mit ihrer Antwort. Ein Handoff ist erst bei Sitzungswechsel oder Wellenende nötig.
+
+`antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` aktualisiert die Liste. Eine Zeile beginnt einen Punkt, mindestens zwei Leerzeichen rücken Folgezeilen ein. `## ` beginnt eine Zwischenüberschrift. Ohne `--offen` bleiben offene Punkte erhalten. Erst `lesen`, dann antworten. Ausgefüllte Felder wandern samt ganzem Punkt ins Zitat, leere Gruppen entfallen.
+
+Fehlt eine bisher unbeantwortete erste Zeile, stoppt das Skript vor dem Speichern mit Exit 3. Zum Entfernen `--erledigt "eindeutiger Anfang der ersten Markdown-Zeile"` je Punkt angeben, zum Umformulieren zusätzlich den neuen Punkt in `--offen` eintragen. Das gilt auch beim Leeren der Liste.
 
 `kompakt DATEI.rtf [--behalte N]` läuft nach jeder RTF-Antwort. Es bewahrt Kopf, Eingabefeld, „Offen von dir“ und die jüngsten N Antworten (Vorgabe 3) samt Nutzertext. Antworten ohne Nutzertext zählen mit. Alles darunter wandert wörtlich und in gleicher Reihenfolge oben ins Archiv `zwischenrufe-archiv/DATEI-archiv.rtf`, auch beschädigte Trennlinien und ungepaarter Text. `--behalte 0` archiviert den ganzen Verlauf.
 

@@ -5,7 +5,7 @@
 #   zwischenrufe.sh umstellen ALT.md NEU.rtf [TITEL]   Markdown übernehmen, Original bleibt
 #   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
 #   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
-#   zwischenrufe.sh antworten DATEI TEXT.md|- [--offen OFFEN.md]   Antwort und offene Fragen (RTF)
+#   zwischenrufe.sh antworten DATEI TEXT.md|- [--offen OFFEN.md] [--erledigt ANFANG]...   RTF
 #   zwischenrufe.sh kompakt   DATEI.rtf [--behalte N]   nach N Antworten alles archivieren (automatisch nach antworten, N=3)
 #   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N] [--sofort]   nur vollständige Paare (N=3)
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
@@ -143,12 +143,7 @@ if [[ "$DATEI" == *.rtf ]]; then
       set -- "$behalten" "$sofort"
       ;;
     antworten)
-      if [ "$#" -eq 3 ] && [ "$2" = --offen ]; then
-        [ -f "$3" ] || hilfe
-        cat < "$3" > "$TMP/fragen"
-      else
-        [ "$#" -eq 1 ] || hilfe
-      fi
+      [ "$(( $# % 2 ))" -eq 1 ] || hilfe
       if [ "$1" = - ]; then cat > "$TMP/antwort"
       else [ -f "$1" ] || hilfe; cat < "$1" > "$TMP/antwort"; fi
       grep -aq '[^[:space:]]' "$TMP/antwort" || hilfe
@@ -157,13 +152,13 @@ if [[ "$DATEI" == *.rtf ]]; then
         echo 'Kein gelesener RTF-Stand. Erst lesen und Zustandsordner prüfen.' >&2
         exit 3
       fi
-      editor_pruefen "$RTF_STAND" || exit 3
-      WIEDER_AUF=ja
       ;;
     *) hilfe ;;
   esac
   PYTHONUTF8=1 python3 - "$(dirname "$0")" "$BEFEHL" "$DATEI" "$RTF_STAND" "$TMP" "$MARKE" \
     "$(date '+%d.%m.%Y, %H:%M')" "$@" <<'PY'
+from collections import Counter
+from dataclasses import replace
 import difflib
 import fcntl
 import hashlib
@@ -177,8 +172,8 @@ _, scripts, action, filename, state, temp, marker, now, *args = sys.argv
 sys.path.insert(0, scripts)
 from handoff_common import publish_new, replace_checked
 from render_rtf import Paragraph, inbox_read, inbox_render, reply_paragraph
-from zwischenrufe_archiv import archive, split_compact, split_history
-from zwischenrufe_editor import require_saved
+from zwischenrufe_archiv import OPEN_ROLES, archive, split_compact, split_history
+from zwischenrufe_editor import check as check_editor, require_saved
 
 path = Path(filename)
 root = Path(state)
@@ -360,17 +355,80 @@ def read_saved(data, old):
     return rows
 
 
+def saved_items(rows):
+    # The slot index identifies an item even when first lines repeat. Old
+    # states have a single question immediately before each slot.
+    items = {}
+    section = None
+    for i, row in enumerate(rows):
+        if row.role == 'section':
+            section = row
+        elif row.role == 'slot':
+            start = i-1
+            while start >= 0 and rows[start].role == 'detail':
+                start -= 1
+            if start < 0 or rows[start].role != 'question':
+                abort('Offener Punkt im Formatstand unvollständig.')
+            items[i] = (section, rows[start:i])
+    return items
+
+
+def parse_items(text):
+    items = []
+    section = lines = None
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        row = reply_paragraph(line, path)
+        if raw.startswith('  '):
+            if lines is None:
+                abort('Folgezeile ohne offenen Punkt: '+line, 2)
+            lines.append(replace(row, role='detail', markdown=raw))
+        elif line.startswith('## '):
+            section = replace(row, role='section')
+            lines = None
+        else:
+            lines = [replace(row, role='question')]
+            items.append((section, lines))
+    return items
+
+
+def first_line(item):
+    row = item[1][0]
+    return row.markdown if row.markdown is not None else row.text
+
+
 def reminders(remaining):
-    questions = Path(temp)/'fragen'
-    if questions.exists():
-        remaining = [reply_paragraph(line.strip(), path)
-                     for line in questions.read_text().splitlines() if line.strip()]
-    if not remaining:
+    updated = None
+    done = set()
+    for option, value in zip(args[1::2], args[2::2]):
+        if option == '--offen' and updated is None and Path(value).is_file():
+            updated = parse_items(Path(value).read_text())
+        elif option == '--erledigt':
+            matches = [i for i, item in remaining.items() if first_line(item).startswith(value)]
+            if not value.strip() or len(matches) != 1 or matches[0] in done:
+                abort(f'--erledigt muss genau einen offenen Punkt treffen: {value!r} ({len(matches)} Treffer)')
+            done.add(matches[0])
+        else:
+            abort('Ungültige Option oder Datei: '+option+' '+value, 2)
+    items = [item for i, item in remaining.items() if i not in done]
+    if updated is not None:
+        missing = Counter(map(first_line, items)) - Counter(map(first_line, updated))
+        if missing:
+            abort('Offene Punkte fehlen in --offen. Ergänzen oder mit --erledigt entfernen:\n'
+                  + '\n'.join(missing.elements()))
+        items = updated
+    if not items:
         return []
     rows = [Paragraph('Offen von dir', role='open')]
-    for item in remaining:
-        rows.extend([Paragraph(item.text, item.links, item.markdown, 'question', item.spans),
-                     Paragraph('>>>Userantwort: ', role='slot')])
+    previous = None
+    for section, lines in items:
+        if section is not None and section is not previous:
+            rows.append(section)
+        previous = section
+        rows.extend(lines)
+        rows.append(Paragraph('>>>Userantwort: ', role='slot'))
     return rows
 
 
@@ -378,7 +436,7 @@ def changes(old, current, previous_gold, pending, previous_header, display):
     # Compare complete paragraphs, including their link targets. Never use a
     # character diff on a long paragraph. The saved version wins every edit.
     gold, quotes, history = set(), [], []
-    remaining = []
+    remaining = saved_items(old)
     if pending:
         quotes.extend(paragraphs(pending))
         if display:
@@ -386,30 +444,36 @@ def changes(old, current, previous_gold, pending, previous_header, display):
     for op, a, b, c, d in edits(old, current, previous_header):
         if op == 'equal':
             for i in range(a,b):
-                if old[i].role == 'slot':
-                    remaining.append(old[i-1])
-                elif i >= previous_header and old[i].role not in ('open', 'question'):
+                if i >= previous_header and old[i].role not in OPEN_ROLES:
                     if i in previous_gold:
                         gold.add(len(history))
                     history.append(old[i])
             continue
+        # Return after a slot inserts paragraphs. A correction next to an
+        # answer can instead share a replacement range with the entire slot.
+        slot = a-1 if op == 'insert' else a
+        start = c
+        if slot not in remaining and op == 'replace' and b-1 in remaining:
+            slot = b-1
+            start = next((j for j in range(c,d) if current[j].text.startswith('>>>Userantwort:')), d)
+        answered = slot in remaining and any(
+            row.text.removeprefix('>>>Userantwort:').strip() for row in current[start:d])
+        if answered:
+            _, lines = remaining.pop(slot)
+            quotes.extend(lines)
+            if display:
+                show(lines)
         if display:
             if op == 'delete':
                 print('[gelöscht]')
                 show(old[a:b])
-            show(current[max(0,c-1):d+1])
-        # Keep the prompt with a filled-in answer even when the reminder
-        # list is replaced. Its surrounding section never becomes history.
-        if op == 'insert' and a and old[a-1].role == 'slot':
-            quotes.append(remaining.pop())
-        elif a < len(old) and old[a].role == 'slot' and c < d:
-            quotes.append(old[a-1])
+            show(current[c if answered else max(0,c-1):d+1])
         for j in range(c,d):
             row = current[j]
             quotes.append(row)
             # Moves from the field go into the new exchange once. Preserve
             # every edit in the history in place as well as quoting it above.
-            if b > previous_header and old[b-1].role not in ('open', 'question', 'slot'):
+            if b > previous_header and old[b-1].role not in OPEN_ROLES:
                 gold.add(len(history))
                 history.append(Paragraph(row.text, row.links, role='edit'))
     if display and not pending and old == current:
@@ -428,7 +492,7 @@ def run():
         history, pending = migrate() if action == 'umstellen' else ([], '')
         publish(head(title)+history, set(), pending)
         return
-    data = path.read_bytes() if shortening or action == 'pruefen' else (Path(temp)/'jetzt').read_bytes()
+    data = (Path(temp)/'jetzt').read_bytes() if action in ('lesen', 'zeigen') else path.read_bytes()
     if shortening:
         require_saved(path, data, temp)
     if not source.exists() or not metadata.exists():
@@ -473,10 +537,21 @@ def run():
     if not answer.strip():
         abort('Antwort ist leer.', 2)
     rows = head(old[2].text)+reminders(remaining)
+    # Validate the list before even asking the editor to save or close.
+    if check_editor(action, path, root, Path(temp)):
+        raise SystemExit(3)
+    (Path(temp)/'reopen').touch()
+    saved = (Path(temp)/'jetzt').read_bytes()
+    if saved != data:
+        after = read_saved(saved, old)
+        if after != current:
+            changes(old, after, gold, pending, previous_header, True)
+            abort('Neues seit dem Lesen. Erst lesen und Antwort ergänzen.')
+        data = saved
     rows.append(Paragraph('─'*24, role='rule'))
     if quotes:
         rows.append(Paragraph('Dein Zwischenruf', role='label'))
-        rows.extend(Paragraph(row.text, row.links, role='quote') for row in quotes)
+        rows.extend(replace(row, role='quote') for row in quotes)
     rows.append(Paragraph('Antwort · '+now, role='label'))
     rows.extend(reply_paragraph(line, path) for line in answer.removesuffix('\n').split('\n'))
     rows.append(Paragraph('', role='end'))

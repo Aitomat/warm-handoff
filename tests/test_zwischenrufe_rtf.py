@@ -1,5 +1,6 @@
 """RTF-Eingang. Editor und Öffnen sind ausschließlich die Attrappen aus Basis."""
 from pathlib import Path
+import hashlib
 import json
 import os
 import re
@@ -512,32 +513,141 @@ fi
         self.assertEqual(self.datei.read_bytes(), vorher)
         self.assertEqual(self.ruf("pruefen").returncode, 0)
 
-    def test_offen_ersetzt_erst_nach_lesen_und_bleibt_beim_kuerzen(self):
+    def offen(self, text, *args):
+        datei = self.root / "offen.md"
+        datei.write_text(text)
+        return self.ruf("antworten", "-", "--offen", str(datei), *args, stdin="Stand")
+
+    def test_offen_alter_stand_mit_kurzem_kopf(self):
         self.neu()
-        punkte = self.root / "offen.md"
-        punkte.write_text("- Farbe?\n\n- Format?\n")
-        def antwort():
-            return self.ruf("antworten", "-", "--offen", str(punkte), stdin="Stand")
-        lauf = antwort()
+        root = next(self.state.rglob("format.json")).parent
+        text = "\n".join(self.text().splitlines()[:5])+"\nOffen von dir\nWann?\n>>>Userantwort: \n"
+        md = text.encode()
+        rtf_alt = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "txt",
+                                           "-stdin", "-stdout"], input=md)
+        self.datei.write_bytes(rtf_alt)
+        (root/"gelesen").write_bytes(rtf_alt)
+        (root/"eingang.md").write_bytes(md)
+        (root/"format.json").write_text(json.dumps({
+            "digest": hashlib.sha256(md).hexdigest(), "gold": [4], "links": {}, "pending": "",
+            "formats": {"5": {"role": "open"}, "6": {"role": "question"}, "7": {"role": "slot"}}
+        }))
+        self.assertEqual(self.offen("Wo?").returncode, 3)
+        self.antwort("Weiter")
+        self.assertIn("Offen von dir\nWann?\n>>>Userantwort: ", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_offen_korrektur_und_antwort_im_selben_schritt(self):
+        self.neu()
+        self.assertEqual(self.offen("Test\n  Hinweis\nTermin").returncode, 0)
+        self.ersetze("Hinweis", "Meine Korrektur")
+        self.ersetze("Userantwort: ", "Userantwort: Fertig")
+        self.assertIn("Meine Korrektur", self.ruf("lesen").stdout)
+        lauf = self.offen("Termin")
         self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertIn("Test\nHinweis\nMeine Korrektur\n>>>Userantwort: Fertig", self.text())
+        self.assertIn("Termin\n>>>Userantwort: ", self.text())
+
+    def test_offen_doppelte_erste_zeile_und_verwaiste_folgezeile(self):
+        self.neu()
+        self.assertNotEqual(self.offen("## Gruppe\n  Ohne Punkt").returncode, 0)
+        self.assertEqual(self.offen("Test\n  A\nTest\n  B").returncode, 0)
+        self.assertEqual(self.offen("Test\n  B").returncode, 3)
+        self.assertEqual(self.offen("Test\n  B", "--erledigt", "Test").returncode, 3)
+
+    def test_offen_altzustand_und_bewusstes_ersetzen(self):
+        self.neu()
+        self.assertEqual(self.offen("- Farbe?\n\n- Format?\n").returncode, 0)
+        # Original flat state, including the Markdown bullet behind the visible one.
+        meta = next(self.state.rglob("format.json"))
+        info = json.loads(meta.read_text())
+        self.assertEqual([info["formats"][str(i)]["role"] for i in range(7, 12)],
+                         ["open", "question", "slot", "question", "slot"])
         self.assertEqual(self.text().splitlines()[7:12],
                          ["Offen von dir", "• Farbe?", ">>>Userantwort: ", "• Format?", ">>>Userantwort: "])
         self.antwort("Nachtrag")
         self.ersetze("Userantwort: ", "Userantwort: Blau")
         vorher = self.datei.read_bytes()
-        punkte.write_text("Größe?")
-        self.assertEqual(antwort().returncode, 3)
+        self.assertEqual(self.offen("Größe?", "--erledigt", "- Form").returncode, 3)
         self.assertEqual(self.datei.read_bytes(), vorher)
         self.assertIn("Blau", self.ruf("lesen").stdout)
-        self.assertEqual(antwort().returncode, 0)
+        self.assertEqual(self.offen("Größe?", "--erledigt", "- Form").returncode, 0)
         self.assertNotIn("Format?", self.text())
         self.assertIn("Blau", self.text())
         self.assertEqual(self.ruf("kuerzen", "--sofort", "--behalte", "0").returncode, 0)
         self.assertEqual(self.text().splitlines()[7:10], ["Offen von dir", "Größe?", ">>>Userantwort: "])
         self.assertIn("Blau", self.archiv.read_text())
-        punkte.write_text("")
-        self.assertEqual(antwort().returncode, 0)
+        self.assertEqual(self.offen("").returncode, 3)
+        self.assertEqual(self.offen("", "--erledigt", "Größe").returncode, 0)
         self.assertNotIn("Offen von dir", self.text())
+
+    def test_offen_verlustschutz_vor_editor_und_zustandsaenderung(self):
+        self.neu()
+        self.assertEqual(self.offen("## Heute\nTest A\n  Grund\nTest B\nTermin").returncode, 0)
+        self.calls.write_text("")
+        def stand():
+            return {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()
+                    and p.name != "offen.md"}
+        vorher = stand()
+        lauf = self.offen("Termin")
+        self.assertEqual(lauf.returncode, 3)
+        for punkt in ("Test A", "Test B"):
+            self.assertIn(punkt, lauf.stderr)
+        for anfang in ("Test", "Unbekannt", ""):
+            lauf = self.ruf("antworten", "-", "--erledigt", anfang, stdin="Stand")
+            self.assertEqual(lauf.returncode, 3, lauf.stderr)
+        self.assertEqual(stand(), vorher)
+        lauf = self.ruf("antworten", "-", "--erledigt", "Test B", "--erledigt", "Test A", stdin="OK")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertIn("Heute\nTermin\n>>>Userantwort: ", self.text())
+        self.assertNotIn("Grund", self.text())
+
+    def test_offen_abschnitte_links_zitat_und_archiv(self):
+        self.neu()
+        link = "https://example.org/test"
+        punkte = ("## Zuerst\n**Export** testen\n  Seit gestern\n    **Grund** [Details]("+link+")\n"
+                  "## Leer\n## Ohne Eile\nTermin\n  Kalender")
+        lauf = self.offen(punkte)
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        oben = ("Offen von dir\nZuerst\nExport testen\nSeit gestern\nGrund Details\n>>>Userantwort: \n"
+                "Ohne Eile\nTermin\nKalender\n>>>Userantwort: \n")
+        self.antwort("Nachtrag")
+        self.assertIn(oben, self.text())
+        self.assertIn(r"\b Zuerst", self.datei.read_text())
+        self.assertIn(r"\b Grund", self.datei.read_text())
+        self.assertEqual(self.ruf("kompakt", "--behalte", "0").returncode, 0)
+        self.assertTrue(self.text().endswith(oben))
+        self.ersetze("Userantwort: ", r"Userantwort: Ja\par **Original**")
+        vorher = self.datei.read_bytes()
+        gelesen = self.ruf("lesen").stdout
+        for wort in ("Export testen", link, "**Original**"):
+            self.assertIn(wort, gelesen)
+        self.antwort("Danke")
+        self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+        self.assertNotIn("Zuerst", self.text())
+        self.assertIn("Ohne Eile\nTermin\nKalender\n>>>Userantwort: ", self.text())
+        zitat = "Export testen\nSeit gestern\nGrund Details\n>>>Userantwort: Ja\n**Original**"
+        self.assertIn(zitat, self.text())
+        self.assertIn(link, self.datei.read_text())
+        self.assertEqual(self.ruf("kuerzen", "--behalte", "0", "--sofort").returncode, 0)
+        self.assertIn(zitat, "\n".join(r.text for r in inbox_read(self.archiv.read_bytes())))
+        self.assertIn(link, self.archiv.read_text())
+        self.assertIn("Ohne Eile\nTermin\nKalender", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_offen_detail_aendern_und_leeres_feld_erhalten(self):
+        self.neu()
+        self.assertEqual(self.offen("## Plan\n**Was**?\n  Alt").returncode, 0)
+        self.assertEqual(self.offen("**Was**?\n  Neu").returncode, 0)
+        self.ersetze("Userantwort: ", "Userantwort:")
+        self.ruf("lesen")
+        self.assertEqual(self.offen("").returncode, 3)
+        self.antwort("Weiter")
+        self.assertIn("Was?\nNeu\n>>>Userantwort: ", self.text())
+        self.ersetze("Userantwort: ", r"Userantwort: \par Antwort")
+        self.ruf("lesen")
+        self.assertEqual(self.offen("").returncode, 0)
+        self.assertIn("Was?\nNeu\nAntwort", self.text())
 
     def test_automatisch_auch_kurze_antworten_ohne_nutzertext(self):
         self.neu()

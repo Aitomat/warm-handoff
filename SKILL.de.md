@@ -11,7 +11,7 @@ description: Handoff, Welle, Zwischenrufe und sichere Wiederaufnahme. Nutzen bei
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest.
    - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--offen OFFEN.md]`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
-   - Unter dem Eingabefeld nur unbeantwortete Fragen zeigen. Nach jeder RTF-Antwort behält `kompakt` die drei jüngsten Antworten (HF-07).
+   - „Offen von dir“ (HF-07) enthält alle Nutzeraufgaben, Tests und Entscheidungen, einschließlich aller offenen Punkte aus dem Chat. Je Punkt angeben, was, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Handoff erst bei Sitzungswechsel oder Wellenende. Nach jeder RTF-Antwort behält `kompakt` die drei jüngsten Antworten (HF-07).
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
    Das Skript (im Skillverzeichnis) setzt „AB HIER NEUE ZWISCHENRUFE“ und `>>>`; schreibe Antworten und Marken nie von Hand hinein.

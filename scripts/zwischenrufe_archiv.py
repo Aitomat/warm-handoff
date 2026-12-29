@@ -8,6 +8,7 @@ from render_rtf import Paragraph, inbox_links, inbox_read, inbox_render
 from zwischenrufe_editor import require_saved
 
 STAMP = '%d.%m.%Y, %H:%M'
+OPEN_ROLES = ('open', 'section', 'question', 'detail', 'slot')
 REPLY_ROLES = ('reply', 'heading', 'list', 'edit')
 
 
@@ -57,7 +58,7 @@ def split_compact(rows, gold, header_size, keep, now):
     minutes = archive_minutes()
     current = datetime.strptime(now, STAMP)
     cut = header_size
-    while cut < len(rows) and rows[cut].role in ('open', 'question', 'slot'):
+    while cut < len(rows) and rows[cut].role in OPEN_ROLES:
         cut += 1
 
     labels = ((i, row.text.removeprefix('Antwort · ')) for i, row in enumerate(rows)
