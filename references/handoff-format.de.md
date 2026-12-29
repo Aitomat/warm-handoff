@@ -70,7 +70,10 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
 `antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` ersetzt „Offen von dir“ unter dem Eingabefeld. Pro Zeile eine kurze Frage mit eigener Antwortzeile. Eine leere Datei leert die Liste. Neue Nutzerantworten vor dem Antworten mit `lesen` abholen (sonst Exit 3).
-`kuerzen DATEI.rtf [--behalte N] [--sofort]` archiviert nur Paare außerhalb der jüngsten N (Vorgabe 3), deren verifizierte Antwortzeit lesbar ist und mehr als drei Stunden zurückliegt (`--behalte 0` hebt die Anzahlgrenze auf, `--sofort` die Wartezeit). Nach einer Antwort läuft das Kürzen automatisch, wenn der reine Text 12.000 Zeichen überschreitet. Ältere vollständige Paare wandern wortgleich nach `zwischenrufe-archiv/DATEI-archiv.rtf`, neueste zuerst. Vor dem Kürzen sichert das Skript den Eingang und prüft das zurückgelesene Archiv. Ungesicherte oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
+
+`kompakt DATEI.rtf [--behalte N]` läuft nach jeder RTF-Antwort. Es bewahrt Kopf, Eingabefeld, „Offen von dir“ und die jüngsten N Antworten (Vorgabe 3) samt Nutzertext. Antworten ohne Nutzertext zählen mit. Alles darunter wandert wörtlich und in gleicher Reihenfolge oben ins Archiv `zwischenrufe-archiv/DATEI-archiv.rtf`, auch beschädigte Trennlinien und ungepaarter Text. `--behalte 0` archiviert den ganzen Verlauf.
+
+`kuerzen DATEI.rtf [--behalte N] [--sofort]` verschiebt nur vollständige Paare. Beide Befehle beachten `WARM_HANDOFF_ARCHIVE_MINUTES` (Vorgabe 0, `--sofort` überspringt die Frist), sichern den Eingang und lesen das Archiv vor dem Ersetzen zur Prüfung zurück. Ungesicherte, ungelesene oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
 
 Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
 

@@ -11,7 +11,7 @@ description: Handoff, Welle (work wave), Zwischenrufe (interjections) and safe r
 2. **Interjections loop.** With an active interjections file, on every message and wake-up:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report.
    - `scripts/zwischenrufe.sh antworten FILE ANSWER.md [--offen OPEN.md]`. On exit 3 resolve the cause, reread, update and retry.
-   - List unanswered questions below the field. Above 12,000 characters, `kuerzen` runs automatically (HF-07).
+   - List unanswered questions below the field. After each RTF reply, `kompakt` keeps the latest three (HF-07).
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
    Only the script writes markers and replies.

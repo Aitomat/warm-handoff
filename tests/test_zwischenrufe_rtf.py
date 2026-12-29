@@ -7,17 +7,19 @@ import subprocess
 import sys
 import time
 import unittest
+from unittest.mock import patch
 
 from test_zwischenrufe import Basis, HOOK, MARKE
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from render_rtf import Paragraph
-from zwischenrufe_archiv import split_history
+from render_rtf import Paragraph, inbox_read, rtf
+from zwischenrufe_archiv import split_compact, split_history
 
 
 class RtfTests(Basis):
     def setUp(self):
         super().setUp()
+        self.env.pop("WARM_HANDOFF_ARCHIVE_MINUTES", None)
         self.alt = self.datei
         self.datei = self.alt.with_suffix(".rtf")
         self.state = Path(self.env["WARM_HANDOFF_STATE"])
@@ -166,14 +168,19 @@ script='''))
         for line in vorher.decode().splitlines():
             self.assertIn(line, text)
         self.assertIn("Noch offen", self.ruf("lesen").stdout)
-        self.antwort("Erledigt")
-        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        self.assertEqual(self.ruf("kompakt").returncode, 3)
+        # Edit the legacy marker before the first reply archives the imported history.
         raw = self.datei.read_text()
         pos = raw.rindex(MARKE)
         self.datei.write_text(raw[:pos]+raw[pos:].replace(MARKE, MARKE+r"\par Sp\u228?ter", 1))
         self.assertIn("Später", self.ruf("lesen").stdout)
         self.antwort("Verstanden")
-        self.assertIn(MARKE+"\nSpäter", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        self.assertIn("Später", self.text())
+        archiv = "\n".join(row.text for row in inbox_read(self.archiv.read_bytes())[3:])
+        self.assertIn(MARKE+"\nSpäter", archiv)
+        for line in vorher.decode().splitlines():
+            self.assertIn(line, archiv)
 
     def test_umstellen_bei_nur_einer_schlussmarke(self):
         ziel, self.datei = self.datei, self.alt
@@ -287,6 +294,7 @@ exec /usr/bin/textutil "$@"
         self.assertIn(lang, self.text())
 
     def test_format_und_linkziele_nach_zehn_runden(self):
+        self.env["WARM_HANDOFF_ARCHIVE_MINUTES"] = "180"
         self.neu()
         original = ">>> **wörtlich** [Beleg](https://example.org/user)\n# Original\n\n- `code`\n---"
         targets = []
@@ -420,6 +428,7 @@ exec /usr/bin/textutil "$@"
             self.assertIn(f"Bitte {i}", self.ruf("lesen").stdout)
             self.antwort(f"Ergebnis {i} 🐝\n[Quelle](https://example.org/{i})")
 
+    @patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES="180")
     def test_kuerzen_zaehlt_nur_die_verifizierte_antwortzeit(self):
         rows = []
         for stamp in ("01.01.2026, 00:01", "31.12.2025, 23:59", "31.02.2025, 12:00", "unbekannt"):
@@ -438,6 +447,7 @@ exec /usr/bin/textutil "$@"
                          ["01.01.2026, 00:01", "31.12.2025, 23:59"])
 
     def test_kuerzen_archiviert_ganze_paare_und_ergaenzt_oben(self):
+        self.env["WARM_HANDOFF_ARCHIVE_MINUTES"] = "180"
         self.paare(4)
         vorher = self.datei.read_bytes()
         original = self.text()
@@ -475,7 +485,8 @@ exec /usr/bin/textutil "$@"
                 else:
                     self.ersetze("Ergebnis", "Neu")
             vorher = self.datei.read_bytes()
-            self.assertEqual(self.ruf("kuerzen", "--behalte", "0", **env).returncode, 3)
+            for command in ("kuerzen", "kompakt"):
+                self.assertEqual(self.ruf(command, "--behalte", "0", **env).returncode, 3)
             self.assertEqual(self.datei.read_bytes(), vorher)
             self.assertFalse(self.archiv.exists())
         self.assertNotIn("save d", self.calls.read_text())
@@ -528,30 +539,85 @@ fi
         self.assertEqual(antwort().returncode, 0)
         self.assertNotIn("Offen von dir", self.text())
 
-    def test_automatisch_nur_ueber_12000_zeichen(self):
-        self.paare(3)
-        self.ersetze(">>> ", ">>> Mehr")
-        self.ruf("lesen")
-        # Measure one more exchange, then grow the current text to the exact boundary.
-        laenge = len(self.text())
-        self.antwort("Kurz")
-        delta = len(self.text()) - laenge
-        self.ersetze(">>> ", ">>> Mehr")
-        self.ruf("lesen")
-        self.antwort("Ä"*(12000-len(self.text())-delta+4))
-        self.assertEqual(len(self.text()), 12000)
-        self.assertFalse(self.archiv.exists())
-        self.ersetze(">>> ", ">>> Weiter")
-        self.ruf("lesen")
-        self.antwort("Fertig")
-        self.assertEqual(self.text().count("Dein Zwischenruf"), 6)
-        self.assertFalse(self.archiv.exists())
-        self.ersetze(">>> ", ">>> Weiter")
-        self.ruf("lesen")
-        self.antwort("Fertig", WARM_HANDOFF_ARCHIVE_MINUTES="0")
-        self.assertEqual(self.text().count("Dein Zwischenruf"), 3)
-        self.assertEqual(self.archiv.read_text().count("Dein Zwischenruf"), 4)
+    def test_automatisch_auch_kurze_antworten_ohne_nutzertext(self):
+        self.neu()
+        for i in range(5):
+            vorher = self.datei.read_bytes()
+            self.antwort(f"Grüße {i}")
+            self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+            if i < 3:
+                self.assertFalse(self.archiv.exists())
+                continue
+            self.assertEqual(self.text().count("Antwort · "), 3)
+            self.assertEqual([r.text for r in inbox_read(self.archiv.read_bytes())
+                              if r.text.startswith("Grüße")],
+                             [f"Grüße {j}" for j in reversed(range(i-2))])
         self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_kompakt_verschiebt_auch_beschaedigte_linie_und_dateiende(self):
+        self.paare(1)
+        linie = "─"*5 + " Größe ändern " + "─"*19
+        self.ersetze(rtf("─"*24), rtf(linie))
+        self.ersetze("\n}", "\n" + rtf("Fußzeile ÄÖÜ") + r"\par}")
+        gelesen = self.ruf("lesen").stdout
+        for text in (linie, "Fußzeile ÄÖÜ"):
+            self.assertIn(text, gelesen)
+        fragen = self.root / "fragen.md"
+        fragen.write_text("Breite?")
+        lauf = self.ruf("antworten", "-", "--offen", str(fragen), stdin="Übernommen")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        vor_auto = next(self.state.rglob("vor-kuerzen.rtf")).read_bytes()
+        ende = inbox_read(self.archiv.read_bytes())[3:]
+        self.assertEqual(ende, [Paragraph("Fußzeile ÄÖÜ")])
+        self.assertEqual(inbox_read(self.datei.read_bytes()) + ende, inbox_read(vor_auto))
+        self.antwort("Zwischenstand")
+        self.antwort("Abschluss", WARM_HANDOFF_ARCHIVE_MINUTES="180")
+        vorher = self.datei.read_bytes()
+        original = inbox_read(vorher) + ende
+        for behalten in (3, 1, 0):
+            args = [] if behalten == 3 else ["--behalte", str(behalten)]
+            lauf = self.ruf("kompakt", *args)
+            self.assertEqual(lauf.returncode, 0, lauf.stderr)
+            aktiv = inbox_read(self.datei.read_bytes())
+            archiv = inbox_read(self.archiv.read_bytes())[3:]
+            self.assertEqual(aktiv[2:] + archiv, original[2:])
+            self.assertEqual(aktiv[7:10], original[7:10])
+            self.assertEqual([r.text for r in aktiv[7:10]], ["Offen von dir", "Breite?", ">>>Userantwort: "])
+            self.assertEqual(self.text().count("Antwort · "), behalten)
+            self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+            vorher = self.datei.read_bytes()
+            self.assertEqual(archiv[-1].text, "Fußzeile ÄÖÜ")
+            if behalten == 3:
+                self.assertEqual(archiv[0].text, linie)
+                self.assertIn(linie, self.text())
+                self.assertNotIn("Ergebnis 0", self.text())
+            if not behalten:
+                self.assertEqual(len(aktiv), 10)
+            self.assertEqual(self.ruf("pruefen").returncode, 0)
+        stand = self.archiv.read_bytes()
+        self.assertEqual(self.ruf("kompakt").returncode, 0)
+        self.assertEqual(self.archiv.read_bytes(), stand)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+
+    @patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES="0")
+    def test_kompakt_text_in_der_abschliessenden_leerzeile(self):
+        rows = [Paragraph("Antwort · 01.01.2026, 12:00", role="label"),
+                Paragraph("Anfang", role="heading"), Paragraph("Korrektur", role="edit"),
+                Paragraph("Schluss", role="list"), Paragraph("Darunter", role="edit")]
+        parts = split_compact(rows, {2, 4}, 0, 1, "01.01.2026, 12:00")
+        self.assertEqual(parts, (rows[:4], {2}, rows[4:], {0}))
+
+    def test_kompakt_ignoriert_zitierte_marken_und_achtet_auf_schonfrist(self):
+        rows = [Paragraph("─Abc─", role="edit"), Paragraph("Antwort · falsch", role="quote"),
+                Paragraph("Antwort · 01.01.2026, 12:00", role="label"),
+                Paragraph("Erste", role="reply"), Paragraph("", role="end"),
+                Paragraph("Antwort · 01.01.2026, 11:30", role="label"),
+                Paragraph("Zweite", role="reply"), Paragraph(""),
+                Paragraph("Anhang", role="edit")]
+        for minutes, cut in [("0", 5), ("30", 8), ("29", 5)]:
+            with patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES=minutes):
+                parts = split_compact(rows, {0, 8}, 0, 1, "01.01.2026, 12:00")
+                self.assertEqual(parts, (rows[:cut], {0}, rows[cut:], {8-cut}))
 
     def test_lesen_ganz_unten_zeigt_nur_aenderung_mit_umgebung(self):
         self.neu()

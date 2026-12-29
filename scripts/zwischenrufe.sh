@@ -6,10 +6,12 @@
 #   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
 #   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
 #   zwischenrufe.sh antworten DATEI TEXT.md|- [--offen OFFEN.md]   Antwort und offene Fragen (RTF)
-#   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N] [--sofort]   Vorgabe: 3 Paare und 3 Stunden
+#   zwischenrufe.sh kompakt   DATEI.rtf [--behalte N]   nach N Antworten alles archivieren (automatisch nach antworten, N=3)
+#   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N] [--sofort]   nur vollständige Paare (N=3)
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
+# WARM_HANDOFF_ARCHIVE_MINUTES: Schonfrist in Minuten (Vorgabe 0, --sofort ignoriert sie)
 # DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
-# Exit: 0 gut · 2 Aufruf/Datei falsch · 3 keine Antwort geschrieben (Neues, nicht gelesen, Editor unklar)
+# Exit: 0 gut · 2 Aufruf/Datei falsch · 3 Antwort oder Kürzung blockiert (Neues, nicht gelesen, Editor unklar)
 #       pruefen: 4 ungelesen · 5 gelesen, aber unbeantwortet · 6 Marke oder Feld fehlt
 # ZEITMARKE im Antworttext wird durch die Uhrzeit ersetzt.
 # Gemerkt wird unter ${WARM_HANDOFF_STATE:-~/.local/state/warm-handoff}, nie in der Datei selbst.
@@ -21,7 +23,7 @@ MARKE='AB HIER NEUE ZWISCHENRUFE'
 # Nur eine Zeile, die allein aus der Marke besteht. Zitiert der Nutzer sie im Satz, zählt sie nicht.
 MARKE_RE="^[[:space:]#*_]*${MARKE}[[:space:]:*_]*\$"
 
-hilfe() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+hilfe() { sed -n '2,/^set -/ { /^#/p; }' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [ "$#" -ge 2 ] || hilfe
 BEFEHL="$1"; DATEI="$2"; shift 2
 case "$BEFEHL:$DATEI" in
@@ -122,7 +124,7 @@ if [[ "$DATEI" == *.rtf ]]; then
       [ "$#" -eq 0 ] || hilfe
       if [ "$BEFEHL" != pruefen ]; then editor_pruefen "$RTF_STAND"; fi
       ;;
-    kuerzen)
+    kuerzen|kompakt)
       behalten=""
       sofort=nein
       while [ "$#" -gt 0 ]; do
@@ -132,7 +134,7 @@ if [[ "$DATEI" == *.rtf ]]; then
             behalten="$2"
             shift 2 ;;
           --sofort)
-            [ "$sofort" = nein ] || hilfe
+            [ "$BEFEHL" = kuerzen ] && [ "$sofort" = nein ] || hilfe
             sofort=ja
             shift ;;
           *) hilfe ;;
@@ -175,7 +177,7 @@ _, scripts, action, filename, state, temp, marker, now, *args = sys.argv
 sys.path.insert(0, scripts)
 from handoff_common import publish_new, replace_checked
 from render_rtf import Paragraph, inbox_read, inbox_render, reply_paragraph
-from zwischenrufe_archiv import archive, split_history
+from zwischenrufe_archiv import archive, split_compact, split_history
 from zwischenrufe_editor import require_saved
 
 path = Path(filename)
@@ -186,6 +188,7 @@ blank = Paragraph('')
 field = Paragraph('>>> ')
 input_rows = [field, blank, blank]
 header_size = 4 + len(input_rows)
+shortening = action in ('kompakt', 'kuerzen')
 
 
 def abort(message, code=3):
@@ -275,10 +278,15 @@ def publish(rows, gold, pending='', previous=None, moving=None):
     return data, rows
 
 
-def shorten(data, rows, gold, previous_header, keep=None, immediate=False):
-    active, highlights, moved, archived_gold = split_history(rows, gold, 3 if keep is None else keep, now, immediate)
+def shorten(data, rows, gold, previous_header, keep=3, immediate=False):
+    if action == 'kuerzen':
+        active, highlights, moved, archived_gold = split_history(rows, gold, keep, now, immediate)
+    else:
+        active, highlights, moved, archived_gold = split_compact(rows, gold, previous_header, keep, now)
     if not moved:
         return
+    if action == 'antworten':
+        require_saved(path, data, temp)
     # Refresh the timestamp and upgrade older, shorter input fields.
     shift = header_size-previous_header
     highlights = {i+shift for i in highlights if i >= previous_header}
@@ -420,8 +428,8 @@ def run():
         history, pending = migrate() if action == 'umstellen' else ([], '')
         publish(head(title)+history, set(), pending)
         return
-    data = path.read_bytes() if action in ('pruefen', 'kuerzen') else (Path(temp)/'jetzt').read_bytes()
-    if action == 'kuerzen':
+    data = path.read_bytes() if shortening or action == 'pruefen' else (Path(temp)/'jetzt').read_bytes()
+    if shortening:
         require_saved(path, data, temp)
     if not source.exists() or not metadata.exists():
         abort('Zustand fehlt. RTF und Zustandsordner prüfen.')
@@ -434,10 +442,10 @@ def run():
     read = seen.read_bytes() if seen.exists() else b''
     # TextEdit can rewrite fonts or the colour table on save.
     same = data == read or (read and current == read_saved(read, old))
-    if action == 'kuerzen':
+    if shortening:
         if dirty or not same:
             abort('Zuerst alle Zwischenrufe lesen und beantworten.')
-        keep = int(args[0]) if args[0] else None
+        keep = int(args[0] or 3)
         shorten(data, old, gold, previous_header, keep, immediate=args[1] == 'ja')
         return
     if action == 'pruefen':
@@ -474,11 +482,10 @@ def run():
     rows.append(Paragraph('', role='end'))
     highlight = {len(rows)+i for i in preserved}
     saved, rows = publish(rows+history, highlight, previous=data)
-    if sum(len(row.text)+1 for row in rows) > 12000:
-        try:
-            shorten(saved, rows, highlight, header_size)
-        except (OSError, ValueError, subprocess.SubprocessError) as error:
-            abort(f'Antwort eingetragen, Kürzen fehlgeschlagen: {error}', 2)
+    try:
+        shorten(saved, rows, highlight, header_size)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        abort(f'Antwort eingetragen, Kürzen fehlgeschlagen: {error}', 2)
 
 
 try:
@@ -487,7 +494,7 @@ try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         run()
 except (OSError, ValueError, subprocess.SubprocessError) as error:
-    abort(str(error), 3 if action == 'kuerzen' else 2)
+    abort(str(error), 3 if shortening else 2)
 PY
   case "$BEFEHL" in
     neu|umstellen) WIEDER_AUF=ja ;;
