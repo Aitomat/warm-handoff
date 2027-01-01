@@ -7,7 +7,7 @@ RTF is an optional editable twin of an agent-authored Markdown handoff. It requi
 
 Generate requested handoff RTFs exclusively through `scripts/handoff-rtf.sh`, run from the repository or installed skill directory with absolute source/output paths. Do not rebuild RTF by hand or invoke `render_rtf.py` directly; use `textutil` only to read and verify.
 
-File name: `<project>/handoff-archiv/_handoff-<project>-<date>-<id>.md` and `.rtf`; create the folder with `mkdir -p` (HF-04).
+File name: `<project>/handoff-archiv/_handoff-<PROJECT>-<date>-<id>.md` and `.rtf`; create the folder with `mkdir -p` (HF-04). (Capitals.)
 
 ```sh
 scripts/handoff-rtf.sh /project/docs/handoff.md /project/handoff.rtf --project-root /project
@@ -130,4 +130,4 @@ For RTF and Markdown, `lesen` and `zeigen` warn about unsaved text in TextEdit a
 
 New input or an uncertain editor state also stops the reply with exit 3. The script compares saved text and link targets with `lesen`, verifies the generated RTF, backs up the previous bytes, checks again immediately before atomic replacement and uses `open -g -a TextEdit` even if the RTF was closed.
 
-The input field includes two blank lines. Input, `❗ ` lines and `>>>Userantwort:` stay black on gold at 18 pt. Each exchange shows the original wording in regular text before the reply. Only the reply is formatted from Markdown. Recognized web addresses and existing local paths, including paths in `⟦…⟧`, stay clickable. Pasted fonts and table layout may change. Stop and report pictures, `.rtfd` or unreadable fields. Keep the original and save attachments as paths or text before continuing.
+The input field includes two blank lines. Input, `❗ ` lines and `>>>Userantwort:` stay black on gold at 18 pt. Each exchange shows the original wording in regular text before the reply. In “Offen von dir” (HF-07), subheadings, items and continuation lines support bold and links just like replies. Each item has one `>>>Userantwort:` field after all its lines. Subheadings have none. Recognized web addresses and existing local paths, including paths in `⟦…⟧`, stay clickable. Pasted fonts and table layout may change. Stop and report pictures, `.rtfd` or unreadable fields. Keep the original and save attachments as paths or text before continuing.

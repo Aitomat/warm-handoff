@@ -1,18 +1,26 @@
 """RTF-Eingang. Editor und Öffnen sind ausschließlich die Attrappen aus Basis."""
 from pathlib import Path
+import hashlib
 import json
 import os
 import re
 import subprocess
+import sys
 import time
 import unittest
+from unittest.mock import patch
 
 from test_zwischenrufe import Basis, HOOK, MARKE
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from render_rtf import Paragraph, inbox_read, rtf
+from zwischenrufe_archiv import split_compact, split_history
 
 
 class RtfTests(Basis):
     def setUp(self):
         super().setUp()
+        self.env.pop("WARM_HANDOFF_ARCHIVE_MINUTES", None)
         self.alt = self.datei
         self.datei = self.alt.with_suffix(".rtf")
         self.state = Path(self.env["WARM_HANDOFF_STATE"])
@@ -161,14 +169,19 @@ script='''))
         for line in vorher.decode().splitlines():
             self.assertIn(line, text)
         self.assertIn("Noch offen", self.ruf("lesen").stdout)
-        self.antwort("Erledigt")
-        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        self.assertEqual(self.ruf("kompakt").returncode, 3)
+        # Edit the legacy marker before the first reply archives the imported history.
         raw = self.datei.read_text()
         pos = raw.rindex(MARKE)
         self.datei.write_text(raw[:pos]+raw[pos:].replace(MARKE, MARKE+r"\par Sp\u228?ter", 1))
         self.assertIn("Später", self.ruf("lesen").stdout)
         self.antwort("Verstanden")
-        self.assertIn(MARKE+"\nSpäter", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        self.assertIn("Später", self.text())
+        archiv = "\n".join(row.text for row in inbox_read(self.archiv.read_bytes())[3:])
+        self.assertIn(MARKE+"\nSpäter", archiv)
+        for line in vorher.decode().splitlines():
+            self.assertIn(line, archiv)
 
     def test_umstellen_bei_nur_einer_schlussmarke(self):
         ziel, self.datei = self.datei, self.alt
@@ -282,6 +295,7 @@ exec /usr/bin/textutil "$@"
         self.assertIn(lang, self.text())
 
     def test_format_und_linkziele_nach_zehn_runden(self):
+        self.env["WARM_HANDOFF_ARCHIVE_MINUTES"] = "180"
         self.neu()
         original = ">>> **wörtlich** [Beleg](https://example.org/user)\n# Original\n\n- `code`\n---"
         targets = []
@@ -403,3 +417,353 @@ exec /usr/bin/textutil "$@"
         self.assertIn("Hier und Hier", self.text())
         for suffix in "ab":
             self.assertEqual(self.datei.read_text().count(f'HYPERLINK "https://example.org/{suffix}"'), 1)
+
+    @property
+    def archiv(self):
+        return self.projekt / "zwischenrufe-archiv" / (self.datei.stem+"-archiv.rtf")
+
+    def paare(self, anzahl):
+        self.neu()
+        for i in range(anzahl):
+            self.ersetze(">>> ", rf">>> Bitte {i}\par \par **Original** {i}")
+            self.assertIn(f"Bitte {i}", self.ruf("lesen").stdout)
+            self.antwort(f"Ergebnis {i} 🐝\n[Quelle](https://example.org/{i})")
+
+    @patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES="180")
+    def test_kuerzen_zaehlt_nur_die_verifizierte_antwortzeit(self):
+        rows = []
+        for stamp in ("01.01.2026, 00:01", "31.12.2025, 23:59", "31.02.2025, 12:00", "unbekannt"):
+            rows.extend([Paragraph("─", role="rule"), Paragraph("Dein Zwischenruf", role="label"),
+                         Paragraph("Antwort · 01.01.2000, 00:00", role="quote"),
+                         Paragraph("Antwort · " + stamp, role="label"),
+                         Paragraph(stamp, role="reply"), Paragraph("", role="end")])
+
+        def archived(now, immediate=False):
+            return [r.text for r in split_history(rows, set(), 0, now, immediate)[2]
+                    if r.role == "reply"]
+
+        self.assertEqual(archived("01.01.2026, 02:59"), [])
+        self.assertEqual(archived("01.01.2026, 03:00"), ["31.12.2025, 23:59"])
+        self.assertEqual(archived("01.01.2026, 03:00", True),
+                         ["01.01.2026, 00:01", "31.12.2025, 23:59"])
+
+    def test_kuerzen_archiviert_ganze_paare_und_ergaenzt_oben(self):
+        self.env["WARM_HANDOFF_ARCHIVE_MINUTES"] = "180"
+        self.paare(4)
+        vorher = self.datei.read_bytes()
+        original = self.text()
+        for args in [(), ("--behalte", "0")]:
+            self.assertEqual(self.ruf("kuerzen", *args).returncode, 0)
+            self.assertEqual(self.datei.read_bytes(), vorher)
+            self.assertFalse(self.archiv.exists())
+        for args, behalten in [(("--sofort",), 3), (("--behalte", "0", "--sofort"), 0)]:
+            lauf = self.ruf("kuerzen", *args)
+            self.assertEqual(lauf.returncode, 0, lauf.stderr)
+            archiv = subprocess.check_output(["textutil", "-convert", "txt", "-stdout", self.archiv],
+                                             text=True)
+            self.assertEqual(archiv.splitlines()[0], str(self.archiv))
+            self.assertEqual(self.archiv.stat().st_mode & 0o777, 0o644)
+            self.assertEqual(self.text().count("Dein Zwischenruf"), behalten)
+            aktiv = self.text().splitlines()
+            self.assertEqual(aktiv[-1], "Bisher in dieser Welle")
+            self.assertEqual(aktiv[7:-1]+archiv.splitlines()[3:]+aktiv[-1:],
+                             original.splitlines()[7:])
+            for i in range(4-behalten):
+                self.assertIn(f'HYPERLINK "https://example.org/{i}"', self.archiv.read_text())
+            self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+            vorher = self.datei.read_bytes()
+            self.assertEqual(self.ruf("pruefen").returncode, 0)
+            self.assertEqual(self.ruf("lesen").stdout.strip(), "Keine neuen Zwischenrufe.")
+        stand = self.archiv.read_bytes()
+        self.assertEqual(self.ruf("kuerzen").returncode, 0)
+        self.assertEqual(self.archiv.read_bytes(), stand)
+
+    def test_kuerzen_stoppt_ohne_sichern_bei_eingaben(self):
+        self.paare(1)
+        self.calls.write_text("")
+        for env in [dict(GETIPPT="Ungesichert"), dict(EDITOR_STATE="?"), {}, {}]:
+            if not env:
+                if "Neu" in self.text():
+                    self.ruf("lesen")
+                else:
+                    self.ersetze("Ergebnis", "Neu")
+            vorher = self.datei.read_bytes()
+            for command in ("kuerzen", "kompakt"):
+                self.assertEqual(self.ruf(command, "--behalte", "0", **env).returncode, 3)
+            self.assertEqual(self.datei.read_bytes(), vorher)
+            self.assertFalse(self.archiv.exists())
+        self.assertNotIn("save d", self.calls.read_text())
+        self.assertNotIn("close d", self.calls.read_text())
+
+    def test_archiv_nach_schreiben_zuruecklesen(self):
+        self.paare(1)
+        vorher = self.datei.read_bytes()
+        fake = self.root / "bin/textutil"
+        fake.write_text("""#!/bin/bash
+if [ -f "$ARCHIV" ]; then
+    sed 's/Ergebnis/Defekt/' "$ARCHIV" > "$ARCHIV.tmp"
+    mv "$ARCHIV.tmp" "$ARCHIV"
+    sed 's/Ergebnis/Defekt/' | /usr/bin/textutil "$@"
+else
+    exec /usr/bin/textutil "$@"
+fi
+""")
+        fake.chmod(0o755)
+        lauf = self.ruf("kuerzen", "--behalte", "0", "--sofort", ARCHIV=str(self.archiv))
+        self.assertEqual(lauf.returncode, 3, lauf.stderr)
+        self.assertIn("Defekt", self.archiv.read_text())
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def offen(self, text, *args):
+        datei = self.root / "offen.md"
+        datei.write_text(text)
+        return self.ruf("antworten", "-", "--offen", str(datei), *args, stdin="Stand")
+
+    def test_offen_alter_stand_mit_kurzem_kopf(self):
+        self.neu()
+        root = next(self.state.rglob("format.json")).parent
+        text = "\n".join(self.text().splitlines()[:5])+"\nOffen von dir\nWann?\n>>>Userantwort: \n"
+        md = text.encode()
+        rtf_alt = subprocess.check_output(["textutil", "-convert", "rtf", "-format", "txt",
+                                           "-stdin", "-stdout"], input=md)
+        self.datei.write_bytes(rtf_alt)
+        (root/"gelesen").write_bytes(rtf_alt)
+        (root/"eingang.md").write_bytes(md)
+        (root/"format.json").write_text(json.dumps({
+            "digest": hashlib.sha256(md).hexdigest(), "gold": [4], "links": {}, "pending": "",
+            "formats": {"5": {"role": "open"}, "6": {"role": "question"}, "7": {"role": "slot"}}
+        }))
+        self.assertEqual(self.offen("Wo?").returncode, 3)
+        self.antwort("Weiter")
+        self.assertIn("Offen von dir\nWann?\n>>>Userantwort: ", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_offen_korrektur_und_antwort_im_selben_schritt(self):
+        self.neu()
+        self.assertEqual(self.offen("Test\n  Hinweis\nTermin").returncode, 0)
+        self.ersetze("Hinweis", "Meine Korrektur")
+        self.ersetze("Userantwort: ", "Userantwort: Fertig")
+        self.assertIn("Meine Korrektur", self.ruf("lesen").stdout)
+        lauf = self.offen("Termin")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertIn("Test\nHinweis\nMeine Korrektur\n>>>Userantwort: Fertig", self.text())
+        self.assertIn("Termin\n>>>Userantwort: ", self.text())
+
+    def test_offen_doppelte_erste_zeile_und_verwaiste_folgezeile(self):
+        self.neu()
+        self.assertNotEqual(self.offen("## Gruppe\n  Ohne Punkt").returncode, 0)
+        self.assertEqual(self.offen("Test\n  A\nTest\n  B").returncode, 0)
+        self.assertEqual(self.offen("Test\n  B").returncode, 3)
+        self.assertEqual(self.offen("Test\n  B", "--erledigt", "Test").returncode, 3)
+
+    def test_offen_altzustand_und_bewusstes_ersetzen(self):
+        self.neu()
+        self.assertEqual(self.offen("- Farbe?\n\n- Format?\n").returncode, 0)
+        # Original flat state, including the Markdown bullet behind the visible one.
+        meta = next(self.state.rglob("format.json"))
+        info = json.loads(meta.read_text())
+        self.assertEqual([info["formats"][str(i)]["role"] for i in range(7, 12)],
+                         ["open", "question", "slot", "question", "slot"])
+        self.assertEqual(self.text().splitlines()[7:12],
+                         ["Offen von dir", "• Farbe?", ">>>Userantwort: ", "• Format?", ">>>Userantwort: "])
+        self.antwort("Nachtrag")
+        self.ersetze("Userantwort: ", "Userantwort: Blau")
+        vorher = self.datei.read_bytes()
+        self.assertEqual(self.offen("Größe?", "--erledigt", "- Form").returncode, 3)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertIn("Blau", self.ruf("lesen").stdout)
+        self.assertEqual(self.offen("Größe?", "--erledigt", "- Form").returncode, 0)
+        self.assertNotIn("Format?", self.text())
+        self.assertIn("Blau", self.text())
+        self.assertEqual(self.ruf("kuerzen", "--sofort", "--behalte", "0").returncode, 0)
+        self.assertEqual(self.text().splitlines()[7:10], ["Offen von dir", "Größe?", ">>>Userantwort: "])
+        self.assertIn("Blau", self.archiv.read_text())
+        self.assertEqual(self.offen("").returncode, 3)
+        self.assertEqual(self.offen("", "--erledigt", "Größe").returncode, 0)
+        self.assertNotIn("Offen von dir", self.text())
+
+    def test_offen_verlustschutz_vor_editor_und_zustandsaenderung(self):
+        self.neu()
+        self.assertEqual(self.offen("## Heute\nTest A\n  Grund\nTest B\nTermin").returncode, 0)
+        self.calls.write_text("")
+        def stand():
+            return {p: p.read_bytes() for p in self.root.rglob("*") if p.is_file()
+                    and p.name != "offen.md"}
+        vorher = stand()
+        lauf = self.offen("Termin")
+        self.assertEqual(lauf.returncode, 3)
+        for punkt in ("Test A", "Test B"):
+            self.assertIn(punkt, lauf.stderr)
+        for anfang in ("Test", "Unbekannt", ""):
+            lauf = self.ruf("antworten", "-", "--erledigt", anfang, stdin="Stand")
+            self.assertEqual(lauf.returncode, 3, lauf.stderr)
+        self.assertEqual(stand(), vorher)
+        lauf = self.ruf("antworten", "-", "--erledigt", "Test B", "--erledigt", "Test A", stdin="OK")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.assertIn("Heute\nTermin\n>>>Userantwort: ", self.text())
+        self.assertNotIn("Grund", self.text())
+
+    def test_offen_abschnitte_links_zitat_und_archiv(self):
+        self.neu()
+        link = "https://example.org/test"
+        punkte = ("## Zuerst\n**Export** testen\n  Seit gestern\n    **Grund** [Details]("+link+")\n"
+                  "## Leer\n## Ohne Eile\nTermin\n  Kalender")
+        lauf = self.offen(punkte)
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        oben = ("Offen von dir\nZuerst\nExport testen\nSeit gestern\nGrund Details\n>>>Userantwort: \n"
+                "Ohne Eile\nTermin\nKalender\n>>>Userantwort: \n")
+        self.antwort("Nachtrag")
+        self.assertIn(oben, self.text())
+        self.assertIn(r"\b Zuerst", self.datei.read_text())
+        self.assertIn(r"\b Grund", self.datei.read_text())
+        self.assertEqual(self.ruf("kompakt", "--behalte", "0").returncode, 0)
+        self.assertTrue(self.text().endswith(oben+"Bisher in dieser Welle\n"))
+        self.ersetze("Userantwort: ", r"Userantwort: Ja\par **Original**")
+        vorher = self.datei.read_bytes()
+        gelesen = self.ruf("lesen").stdout
+        for wort in ("Export testen", link, "**Original**"):
+            self.assertIn(wort, gelesen)
+        self.antwort("Danke")
+        self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+        self.assertNotIn("Zuerst", self.text())
+        self.assertIn("Ohne Eile\nTermin\nKalender\n>>>Userantwort: ", self.text())
+        zitat = "Export testen\nSeit gestern\nGrund Details\n>>>Userantwort: Ja\n**Original**"
+        self.assertIn(zitat, self.text())
+        self.assertIn(link, self.datei.read_text())
+        self.assertEqual(self.ruf("kuerzen", "--behalte", "0", "--sofort").returncode, 0)
+        self.assertIn(zitat, "\n".join(r.text for r in inbox_read(self.archiv.read_bytes())))
+        self.assertIn(link, self.archiv.read_text())
+        self.assertIn("Ohne Eile\nTermin\nKalender", self.text())
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_offen_detail_aendern_und_leeres_feld_erhalten(self):
+        self.neu()
+        self.assertEqual(self.offen("## Plan\n**Was**?\n  Alt").returncode, 0)
+        self.assertEqual(self.offen("**Was**?\n  Neu").returncode, 0)
+        self.ersetze("Userantwort: ", "Userantwort:")
+        self.ruf("lesen")
+        self.assertEqual(self.offen("").returncode, 3)
+        self.antwort("Weiter")
+        self.assertIn("Was?\nNeu\n>>>Userantwort: ", self.text())
+        self.ersetze("Userantwort: ", r"Userantwort: \par Antwort")
+        self.ruf("lesen")
+        self.assertEqual(self.offen("").returncode, 0)
+        self.assertIn("Was?\nNeu\nAntwort", self.text())
+
+    def test_automatisch_auch_kurze_antworten_ohne_nutzertext(self):
+        self.neu()
+        for i in range(5):
+            vorher = self.datei.read_bytes()
+            self.antwort(f"Grüße {i}")
+            self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+            if i < 3:
+                self.assertFalse(self.archiv.exists())
+                continue
+            self.assertEqual(self.text().count("Antwort · "), 3)
+            self.assertEqual([r.text for r in inbox_read(self.archiv.read_bytes())
+                              if r.text.startswith("Grüße")],
+                             [f"Grüße {j}" for j in reversed(range(i-2))])
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+
+    def test_kompakt_verschiebt_auch_beschaedigte_linie_und_dateiende(self):
+        self.paare(1)
+        linie = "─"*5 + " Größe ändern " + "─"*19
+        self.ersetze(rtf("─"*24), rtf(linie))
+        self.ersetze("\n}", "\n" + rtf("Fußzeile ÄÖÜ") + r"\par}")
+        gelesen = self.ruf("lesen").stdout
+        for text in (linie, "Fußzeile ÄÖÜ"):
+            self.assertIn(text, gelesen)
+        fragen = self.root / "fragen.md"
+        fragen.write_text("Breite?")
+        lauf = self.ruf("antworten", "-", "--offen", str(fragen), stdin="Übernommen")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        vor_auto = next(self.state.rglob("vor-kuerzen.rtf")).read_bytes()
+        ende = inbox_read(self.archiv.read_bytes())[3:]
+        self.assertEqual(ende, [Paragraph("Fußzeile ÄÖÜ")])
+        aktiv = inbox_read(self.datei.read_bytes())
+        self.assertEqual(aktiv[-1], Paragraph("Bisher in dieser Welle"))
+        self.assertEqual(aktiv[:-1] + ende + aktiv[-1:], inbox_read(vor_auto))
+        self.antwort("Zwischenstand")
+        self.antwort("Abschluss", WARM_HANDOFF_ARCHIVE_MINUTES="180")
+        vorher = self.datei.read_bytes()
+        original = inbox_read(vorher)[:-1] + ende + [Paragraph("Bisher in dieser Welle")]
+        for behalten in (3, 1, 0):
+            args = [] if behalten == 3 else ["--behalte", str(behalten)]
+            lauf = self.ruf("kompakt", *args)
+            self.assertEqual(lauf.returncode, 0, lauf.stderr)
+            aktiv = inbox_read(self.datei.read_bytes())
+            archiv = inbox_read(self.archiv.read_bytes())[3:]
+            self.assertEqual(aktiv[2:-1] + archiv + aktiv[-1:], original[2:])
+            self.assertEqual(aktiv[7:10], original[7:10])
+            self.assertEqual([r.text for r in aktiv[7:10]], ["Offen von dir", "Breite?", ">>>Userantwort: "])
+            self.assertEqual(self.text().count("Antwort · "), behalten)
+            self.assertEqual(next(self.state.rglob("vorher.rtf")).read_bytes(), vorher)
+            vorher = self.datei.read_bytes()
+            self.assertEqual(archiv[-1].text, "Fußzeile ÄÖÜ")
+            if behalten == 3:
+                self.assertEqual(archiv[0].text, linie)
+                self.assertIn(linie, self.text())
+                self.assertNotIn("Ergebnis 0", self.text())
+            if not behalten:
+                self.assertEqual(len(aktiv), 11)
+            self.assertEqual(self.ruf("pruefen").returncode, 0)
+        stand = self.archiv.read_bytes()
+        self.assertEqual(self.ruf("kompakt").returncode, 0)
+        self.assertEqual(self.archiv.read_bytes(), stand)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+
+    @patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES="0")
+    def test_kompakt_text_in_der_abschliessenden_leerzeile(self):
+        rows = [Paragraph("Antwort · 01.01.2026, 12:00", role="label"),
+                Paragraph("Anfang", role="heading"), Paragraph("Korrektur", role="edit"),
+                Paragraph("Schluss", role="list"), Paragraph("Darunter", role="edit")]
+        parts = split_compact(rows, {2, 4}, 0, 1, "01.01.2026, 12:00")
+        self.assertEqual(parts, (rows[:4], {2}, rows[4:], {0}))
+
+    def test_kompakt_ignoriert_zitierte_marken_und_achtet_auf_schonfrist(self):
+        rows = [Paragraph("─Abc─", role="edit"), Paragraph("Antwort · falsch", role="quote"),
+                Paragraph("Antwort · 01.01.2026, 12:00", role="label"),
+                Paragraph("Erste", role="reply"), Paragraph("", role="end"),
+                Paragraph("Antwort · 01.01.2026, 11:30", role="label"),
+                Paragraph("Zweite", role="reply"), Paragraph(""),
+                Paragraph("Anhang", role="edit")]
+        for minutes, cut in [("0", 5), ("30", 8), ("29", 5)]:
+            with patch.dict(os.environ, WARM_HANDOFF_ARCHIVE_MINUTES=minutes):
+                parts = split_compact(rows, {0, 8}, 0, 1, "01.01.2026, 12:00")
+                self.assertEqual(parts, (rows[:cut], {0}, rows[cut:], {8-cut}))
+
+    def test_lesen_ganz_unten_zeigt_nur_aenderung_mit_umgebung(self):
+        self.neu()
+        self.antwort("Unveraendert\n"+"Zeile\n"*500+"Ganz unten")
+        self.ersetze("Ganz unten", "Korrektur unten")
+        self.assertEqual(self.ruf("lesen").stdout.strip(), "Zeile\nKorrektur unten")
+
+    def test_kuerzen_schuetzt_fremdes_archiv_und_bewahrt_korrekturen(self):
+        self.paare(1)
+        self.ersetze("Ergebnis 0", "Berichtigt")
+        self.ruf("lesen")
+        self.antwort("Zur Kenntnis genommen")
+        original = self.datei.read_bytes()
+        self.archiv.parent.mkdir()
+        self.archiv.write_bytes(original)
+        self.assertEqual(self.ruf("kuerzen", "--sofort", "--behalte", "0").returncode, 3)
+        self.assertEqual(self.archiv.read_bytes(), original)
+        self.assertEqual(self.datei.read_bytes(), original)
+        self.archiv.rename(self.root / "fremd.rtf")
+        self.assertEqual(self.ruf("kuerzen", "--behalte", "1", "--sofort").returncode, 0)
+        self.assertIn("Zur Kenntnis genommen", self.text())
+        self.assertNotIn("Bitte 0", self.text())
+        self.assertIn("Berichtigt", self.archiv.read_text())
+
+    def test_offen_antwort_nach_return_laesst_nur_andere_frage_oben(self):
+        self.neu()
+        fragen = self.root / "offen.md"
+        fragen.write_text("Wie viele?\nWann?")
+        lauf = self.ruf("antworten", "-", "--offen", str(fragen), stdin="Bitte prüfen")
+        self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        self.ersetze("Userantwort: ", r"Userantwort: \par Zwei")
+        self.assertIn("Zwei", self.ruf("lesen").stdout)
+        self.antwort("Danke")
+        self.assertEqual(self.text().splitlines()[7:10], ["Offen von dir", "Wann?", ">>>Userantwort: "])
+        self.assertIn("Wie viele?\nZwei", self.text())

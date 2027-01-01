@@ -12,7 +12,8 @@ Diese Variante führt ein und dient der Prüfung; für Routinerunden ist `warm-h
 1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`. Der Nutzer erkennt daran den Start und zählt seine Anfragen.
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen, auch durch Agentenmeldung oder Wecker:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest. Es zeigt alles Neue, auch Text weiter oben, und merkt sich den Stand.
-   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Exit 3 heißt: Es wurde keine Antwort geschrieben, meist weil seit dem Lesen etwas dazukam. Erneut lesen, Antwort ergänzen, wiederholen.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--offen OFFEN.md]`. Exit 3 heißt: Es wurde keine Antwort geschrieben, meist weil seit dem Lesen etwas dazukam. Erneut lesen, Antwort ergänzen, wiederholen.
+   - „Offen von dir“ (HF-07) enthält alle Nutzeraufgaben, Tests und Entscheidungen, einschließlich aller offenen Punkte aus dem Chat. Je Punkt angeben, was, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Handoff erst bei Sitzungswechsel oder Wellenende. Nach jeder RTF-Antwort behält `kompakt` die drei jüngsten Antworten (HF-07).
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
    Das Skript setzt „AB HIER NEUE ZWISCHENRUFE“ und die leere `>>>`-Zeile. Von Hand geschriebene Marken sind die häufigste Ursache verlorener Zwischenrufe.
@@ -53,7 +54,7 @@ Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) les
 <!-- rule:WH-04 -->
 ## 4. Dokumente
 
-- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.rtf "Titel"`. Zwei parallele Eingänge verlieren Antworten.
+- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<PROJEKT>-<datum>-<welle>.rtf "Titel"`. Zwei parallele Eingänge verlieren Antworten. Projektname GROSS.
 - **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen, dort steht die 17-teilige Abschnittsfolge. Die Datei entsteht direkt im Archivordner und bleibt dort, damit verlinkte Pfade halten.
 - **Sichttests:** selbst testen, dann markierte Bilder oder einen Film zeigen ([Sichtprüfung](references/visual-review.de.md)).
 - **Handoff-RTF:** Markdown ist die Quelle, das RTF das Antwortdokument des Nutzers. Nur mit `scripts/handoff-rtf.sh` erzeugen; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen. Rendererprüfung, Tippen in TextEdit und Einfügen in fremde Apps sind drei getrennte Belege.

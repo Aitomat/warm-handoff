@@ -7,7 +7,7 @@ RTF ist ein optionaler editierbarer Zwilling eines vom Agenten geschriebenen Mar
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich über `scripts/handoff-rtf.sh`, aus dem Repository oder installierten Skillverzeichnis mit absoluten Quell-/Zielpfaden. Baue RTF nicht von Hand nach und rufe `render_rtf.py` nicht direkt auf; `textutil` dient nur dem Lesen und Prüfen.
 
-Dateiname: `<projekt>/handoff-archiv/_handoff-<projekt>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04).
+Dateiname: `<projekt>/handoff-archiv/_handoff-<PROJEKT>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04). Projektname GROSS.
 
 ```sh
 scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt
@@ -132,4 +132,4 @@ Bei RTF und Markdown warnen `lesen` und `zeigen` vor ungesichertem Text in TextE
 
 Auch bei neuen Eingaben oder unklarem Editor stoppt die Antwort mit Exit 3. Das Skript vergleicht den gespeicherten Text samt Linkzielen mit `lesen`, prüft die erzeugte RTF, sichert die bisherigen Bytes, vergleicht direkt vor dem atomaren Austausch erneut und öffnet mit `open -g -a TextEdit` auch eine zuvor geschlossene RTF.
 
-Das Eingabefeld enthält zwei Leerzeilen. Eingaben, `❗ ` am Zeilenanfang und `>>>Userantwort:` bleiben schwarz auf Gold in 18 pt. Jeder Austausch zeigt vor der Antwort den Wortlaut in normaler Schrift. Nur die Antwort wird aus Markdown formatiert. Erkannte Webadressen und vorhandene lokale Pfade, auch in `⟦…⟧`, bleiben anklickbar. Fremde Schrift und Tabellenlayout dürfen sich ändern. Bei Bildern, `.rtfd` oder unlesbaren Feldern anhalten und melden. Original behalten und Anhänge vor dem Fortsetzen als Pfad oder Text sichern.
+Das Eingabefeld enthält zwei Leerzeilen. Eingaben, `❗ ` am Zeilenanfang und `>>>Userantwort:` bleiben schwarz auf Gold in 18 pt. Jeder Austausch zeigt vor der Antwort den Wortlaut in normaler Schrift. In „Offen von dir“ (HF-07) unterstützen Zwischenüberschriften, Punkte und Folgezeilen Fettschrift und Links wie die Antworten. Pro Punkt folgt nach allen Folgezeilen genau ein `>>>Userantwort:`-Feld. Überschriften haben keines. Erkannte Webadressen und vorhandene lokale Pfade, auch in `⟦…⟧`, bleiben anklickbar. Fremde Schrift und Tabellenlayout dürfen sich ändern. Bei Bildern, `.rtfd` oder unlesbaren Feldern anhalten und melden. Original behalten und Anhänge vor dem Fortsetzen als Pfad oder Text sichern.

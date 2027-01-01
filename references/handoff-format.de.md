@@ -59,7 +59,7 @@ Das Handoff ist fertig, wenn alle 17 vorhanden sind; vor dem Rendern gegen die D
 <!-- rule:HF-07 -->
 ## Zwischenrufe-Datei
 
-Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld. Darunter folgen Zwischenruf im Wortlaut und Antwort, neueste zuerst.
+Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld.
 
 | Zeitpunkt | Befehl | Wirkung |
 | --- | --- | --- |
@@ -69,15 +69,25 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
+„Offen von dir“ direkt unter dem Eingabefeld enthält alles, was der Nutzer noch tun, testen oder entscheiden muss, auch jeden im Chat genannten offenen Punkt. Beschreibe jeweils, was ansteht, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Die Liste muss Stunden später ohne Chat verständlich sein. Darunter folgen die Zwischenrufe im Wortlaut, neueste zuerst, jeweils mit ihrer Antwort. Ein Handoff ist erst bei Sitzungswechsel oder Wellenende nötig.
+
+`antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` aktualisiert die Liste. Eine Zeile beginnt einen Punkt, mindestens zwei Leerzeichen rücken Folgezeilen ein. `## ` beginnt eine Zwischenüberschrift. Ohne `--offen` bleiben offene Punkte erhalten. Erst `lesen`, dann antworten. Ausgefüllte Felder wandern samt ganzem Punkt ins Zitat, leere Gruppen entfallen.
+
+Fehlt eine bisher unbeantwortete erste Zeile, stoppt das Skript vor dem Speichern mit Exit 3. Zum Entfernen `--erledigt "eindeutiger Anfang der ersten Markdown-Zeile"` je Punkt angeben, zum Umformulieren zusätzlich den neuen Punkt in `--offen` eintragen. Das gilt auch beim Leeren der Liste.
+
 Jede neue RTF beginnt mit einem leeren Abschnitt „Bisher in dieser Welle“ ganz unten. Für Englisch bei `neu` nach dem Titel `--lang en` angeben. Mit `antworten DATEI.rtf ANTWORT.md --tagebuch NOTIZEN.md` oder separat mit `tagebuch DATEI.rtf NOTIZEN.md` aktualisieren.
 
-Je Zeile etwa `suche | läuft | Suche | Test offen`. Status ist `läuft`, `erledigt` oder `entschieden`. Derselbe Schlüssel ersetzt den Eintrag und setzt ihn mit aktueller Uhrzeit nach oben. Gelöschte Schlüssel bleiben in `format.json` für die Welle gesperrt. Anmerkungen als Zwischenrufe lesen und beantworten. `kompakt DATEI.rtf [--behalte N]` archiviert ältere Antworten (Vorgabe 3 bleiben) und lässt das Tagebuch stehen. Ungesicherte oder offene Eingaben blockieren beide Einzelbefehle.
+Je Zeile etwa `suche | läuft | Suche | Test offen`. Status ist `läuft`, `erledigt` oder `entschieden`. Derselbe Schlüssel ersetzt den Eintrag und setzt ihn mit aktueller Uhrzeit nach oben. Gelöschte Schlüssel bleiben in `format.json` für die Welle gesperrt. Anmerkungen als Zwischenrufe lesen und beantworten. Ungesicherte oder offene Eingaben blockieren den Einzelbefehl `tagebuch`. Beide Archivbefehle lassen das Tagebuch stehen.
+
+`kompakt DATEI.rtf [--behalte N]` läuft nach jeder RTF-Antwort. Es bewahrt Kopf, Eingabefeld, „Offen von dir“ und die jüngsten N Antworten (Vorgabe 3) samt Nutzertext. Antworten ohne Nutzertext zählen mit. Alles darunter wandert wörtlich und in gleicher Reihenfolge oben ins Archiv `zwischenrufe-archiv/DATEI-archiv.rtf`, auch beschädigte Trennlinien und ungepaarter Text. `--behalte 0` archiviert den ganzen Verlauf.
+
+`kuerzen DATEI.rtf [--behalte N] [--sofort]` verschiebt nur vollständige Paare. Beide Befehle beachten `WARM_HANDOFF_ARCHIVE_MINUTES` (Vorgabe 0, `--sofort` überspringt die Frist), sichern den Eingang und lesen das Archiv vor dem Ersetzen zur Prüfung zurück. Ungesicherte, ungelesene oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
 
 Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
 
 Laufende `.md` behalten den bisherigen Ablauf mit angehängter Antwort, `Neue Zwischenrufe gelesen: ja/nein` und Endmarke. Zur Umstellung zuerst speichern, dann `umstellen ALT.md NEU.rtf [TITEL]`. Die alte Datei bleibt unberührt. Die RTF enthält die bisherigen Blöcke im Wortlaut, neueste zuerst. Nur dort weiterarbeiten.
 
-- Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen. Offene Fragen an den Nutzer dort wiederholen, bis sie beantwortet sind.
+- Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen.
 - Speichern ist keine Anfrage: keine Dateiwächter, keine Speicher-Hooks. Gelesen wird bei jedem ohnehin stattfindenden Aufwachen.
 
 <!-- rule:HF-08 -->

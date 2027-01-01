@@ -10,7 +10,8 @@ description: Handoff, Welle, Zwischenrufe und sichere Wiederaufnahme. Nutzen bei
 1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`.
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest.
-   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--tagebuch DATEI.md]`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--offen OFFEN.md] [--tagebuch DATEI.md]`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
+   - „Offen von dir“ (HF-07) enthält alle Nutzeraufgaben, Tests und Entscheidungen, einschließlich aller offenen Punkte aus dem Chat. Je Punkt angeben, was, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Handoff erst bei Sitzungswechsel oder Wellenende. Nach jeder RTF-Antwort behält `kompakt` die drei jüngsten Antworten (HF-07).
    - „Bisher in dieser Welle“ je Thema kurz aktualisieren (HF-07).
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
@@ -43,7 +44,7 @@ Vor Planung oder Start [Wellen-Ausführung](references/wave-execution.de.md) les
 <!-- rule:WH-04 -->
 ## 4. Dokumente
 
-- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<projekt>-<datum>-<welle>.rtf "Titel"`.
+- **Ein Eingang:** bis zum Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle (HF-07). Anlegen mit `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<PROJEKT>-<datum>-<welle>.rtf "Titel"`. Projektname GROSS.
 - **Handoff schreiben:** zuerst [Handoff-Format](references/handoff-format.de.md) vollständig lesen. Die Datei entsteht direkt im Archivordner und bleibt dort.
 - **Sichttests:** selbst testen, dann markierte Bilder oder einen Film zeigen ([Sichtprüfung](references/visual-review.de.md)).
 - **Handoff-RTF:** nur mit `scripts/handoff-rtf.sh`; vorher [RTF unter macOS](references/rtf-macos.de.md) lesen.

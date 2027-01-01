@@ -1,4 +1,4 @@
-"""Move a history suffix to the verified RTF archive."""
+"""Move a history suffix or selected complete pairs to the verified RTF archive."""
 from datetime import datetime
 import os
 import re
@@ -10,6 +10,31 @@ from zwischenrufe_editor import require_saved
 STAMP = '%d.%m.%Y, %H:%M'
 OPEN_ROLES = ('open', 'section', 'question', 'detail', 'slot')
 REPLY_ROLES = ('reply', 'heading', 'list', 'edit')
+
+
+def pairs(rows):
+    # Roles come from the verified state, never from matching user text. Older
+    # versions used an unstyled blank after the last reply paragraph.
+    for start, row in enumerate(rows):
+        if row.role != 'rule' or start+2 >= len(rows):
+            continue
+        label = rows[start+1]
+        if label.role != 'label' or label.text != 'Dein Zwischenruf':
+            continue
+        i = start+2
+        while i < len(rows) and rows[i].role in ('quote', 'edit'):
+            i += 1
+        if i == start+2 or i == len(rows):
+            continue
+        if rows[i].role != 'label' or not rows[i].text.startswith('Antwort · '):
+            continue
+        stamp = rows[i].text.removeprefix('Antwort · ')
+        first = i+1
+        i = first
+        while i < len(rows) and rows[i].role in REPLY_ROLES:
+            i += 1
+        if i > first and i < len(rows) and rows[i].role in ('', 'end') and rows[i] == Paragraph(''):
+            yield start, i+1, stamp
 
 
 def archive_minutes():
@@ -59,6 +84,23 @@ def split_compact(rows, gold, header_size, keep, now):
                 cut -= 1
     return (rows[:cut], {i for i in gold if i < cut},
             rows[cut:], {i-cut for i in gold if i >= cut})
+
+
+def split_history(rows, gold, keep, now, immediate=False):
+    current = datetime.strptime(now, STAMP)
+    minutes = 0 if immediate else archive_minutes()
+    move = set()
+    for index, (start, end, stamp) in enumerate(pairs(rows)):
+        if index >= keep and eligible(stamp, current, minutes):
+            move.update(range(start, end))
+    active, archived = [], []
+    active_gold, archived_gold = set(), set()
+    for i, row in enumerate(rows):
+        target, highlights = (archived, archived_gold) if i in move else (active, active_gold)
+        if i in gold:
+            highlights.add(len(target))
+        target.append(row)
+    return active, active_gold, archived, archived_gold
 
 
 def archive(path, rows, gold, now, root, temp, unchanged):

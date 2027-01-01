@@ -59,7 +59,7 @@ The handoff is finished when all 17 are present; check against the file before r
 <!-- rule:HF-07 -->
 ## Interjections file
 
-Each wave has one writable RTF in the project root. The user reads and writes in that file. `scripts/zwischenrufe.sh` supplies markers and replies. Directly below the path, time and title come `AB HIER NEUE ZWISCHENRUFE` and an empty gold `>>> `. Each reply restores a fresh field there. Verbatim interjections and their replies follow below, newest first.
+Each wave has one writable RTF in the project root. The user reads and writes in that file. `scripts/zwischenrufe.sh` supplies markers and replies. Directly below the path, time and title come `AB HIER NEUE ZWISCHENRUFE` and an empty gold `>>> `. Each reply restores a fresh field there.
 
 | When | Command | Effect |
 | --- | --- | --- |
@@ -69,15 +69,25 @@ Each wave has one writable RTF in the project root. The user reads and writes in
 | After working through it | `antworten FILE.rtf ANSWER.md` | Save and verify, retain edits in place, reply at the top and reopen (RT-07) |
 | Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
 
+Keep everything the user still needs to do, test or decide in “Offen von dir” directly below the input field. Include every pending item mentioned in chat. State what, why, where (clickable link or exact menu path) and since when so each item makes sense hours later without chat. Verbatim interjections follow, newest first, each with its reply. A handoff is needed only when sessions change or a wave ends.
+
+`antworten FILE.rtf ANSWER.md --offen OPEN.md` updates the list. Start each item on a new line and indent continuations by at least two spaces. Use `## ` for subheadings. Omitting `--offen` keeps pending items. Run `lesen` before replying. Filled answers move into the quote with the entire item. Empty groups disappear.
+
+Omitting an unanswered first line stops the script before saving with exit 3. To remove an item, pass `--erledigt "unique prefix of the first Markdown line"` once per item. To reword it, also add the new item to `--offen`. The same safeguard applies to an empty list.
+
 Each new RTF starts with an empty diary at the bottom. For “So far in this wave”, add `--lang en` after the title with `neu` (default German). Update with `antworten FILE.rtf ANSWER.md --tagebuch NOTES.md` or separately with `tagebuch FILE.rtf NOTES.md`.
 
-Write one line per topic, e.g. `search | in progress | Search | Test pending`. Use `in progress`, `done` or `decided`. Reusing a key replaces the entry and moves it to the top with the current time. Deleted keys stay blocked in `format.json` for the wave. Read and answer annotations as interjections. `kompakt FILE.rtf [--behalte N]` archives older replies (keeps 3 by default) and leaves the diary in place. Unsaved or pending input blocks both standalone commands.
+Write one line per topic, e.g. `search | in progress | Search | Test pending`. Use `in progress`, `done` or `decided`. Reusing a key replaces the entry and moves it to the top with the current time. Deleted keys stay blocked in `format.json` for the wave. Read and answer annotations as interjections. Unsaved or pending input blocks standalone `tagebuch`. Both archive commands leave the diary in place.
+
+`kompakt FILE.rtf [--behalte N]` runs after each RTF reply. It keeps the header, input field, “Offen von dir” and the newest N replies (default 3) with their user text. Replies without user text count too. Everything below moves verbatim, in order, to the top of `zwischenrufe-archiv/FILE-archiv.rtf`, including broken separators and unpaired text. Use `--behalte 0` for the whole history.
+
+`kuerzen FILE.rtf [--behalte N] [--sofort]` moves only complete pairs. Both commands honor `WARM_HANDOFF_ARCHIVE_MINUTES` (default 0, `--sofort` skips the wait), back up the inbox and reread the archive before replacing the inbox. Unsaved, unread or unanswered input blocks shortening (exit 3).
 
 Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
 
 Ongoing `.md` files retain their existing flow with an appended answer, `Neue Zwischenrufe gelesen: ja/nein` and end marker. To migrate, save first and run `umstellen OLD.md NEW.rtf [TITLE]`. The original stays untouched. The RTF contains the previous blocks verbatim, newest first. Continue only there.
 
-- Answer short items at once, sort the rest per WV-13 and say so in the reply. Repeat open questions to the user there until they are answered.
+- Answer short items at once, sort the rest per WV-13 and say so in the reply.
 - Saving is not a request: no file watchers, no save hooks. Reading happens on every wake-up that takes place anyway.
 
 <!-- rule:HF-08 -->

@@ -12,7 +12,8 @@ This variant is for teaching and audits; `warm-handoff` is meant for routine rou
 1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`. It shows the user that work has begun and lets them count requests.
 2. **Interjections loop.** While an interjections file (Zwischenrufe) is active, on every message and every wake-up, including agent reports and timers:
    - `scripts/zwischenrufe.sh lesen FILE` (read) before you act or report. It shows everything new, including text further up, and remembers the state.
-   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md` (reply). Exit 3 means no reply was written, usually because something arrived since the read. Read again, extend the answer, retry.
+   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md [--offen OPEN.md]`. Exit 3 means no reply was written, usually because something arrived since the read. Read again, extend the answer, retry.
+   - Keep every user task, test and decision in “Offen von dir”, including everything pending in chat. State what, why, where (clickable link or exact menu path) and since when. Hand off only at session change or wave end. After each RTF reply, `kompakt` keeps the latest three (HF-07).
    - `scripts/zwischenrufe.sh pruefen FILE` (check). The turn ends only on exit 0.
 
    The script writes "AB HIER NEUE ZWISCHENRUFE" and the empty `>>>` line. Markers written by hand are the most common cause of lost interjections.
@@ -53,7 +54,7 @@ Before planning or starting, read [wave execution](references/wave-execution.md)
 <!-- rule:WH-04 -->
 ## 4. Documents
 
-- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<project>-<date>-<wave>.rtf "Title"`. Two parallel inboxes lose answers.
+- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<PROJECT>-<date>-<wave>.rtf "Title"`. Two parallel inboxes lose answers. (Capitals.)
 - **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full; it holds the 17-part section order. The file is created directly in the archive folder and stays there, so linked paths hold.
 - **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
 - **Handoff RTF:** Markdown is the source, the RTF is the user's answer document. Create it only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first. Renderer checks, typing in TextEdit and pasting into other apps are three separate proofs.
