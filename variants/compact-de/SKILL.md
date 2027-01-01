@@ -10,7 +10,8 @@ description: Handoff, Welle, Zwischenrufe und sichere Wiederaufnahme. Nutzen bei
 1. **Stempel.** Die erste Antwort auf jede neue Nutzernachricht beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date "+%d.%m.%Y-%H:%M"`.
 2. **Zwischenrufe-Schleife.** Solange eine Zwischenrufe-Datei läuft, bei jeder Nachricht und jedem Aufwachen:
    - `scripts/zwischenrufe.sh lesen DATEI`, bevor du handelst oder meldest.
-   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
+   - `scripts/zwischenrufe.sh antworten DATEI ANTWORT.md [--tagebuch DATEI.md]`. Bei Exit 3 Ursache klären, neu lesen, Antwort ergänzen und wiederholen.
+   - „Bisher in dieser Welle“ je Thema kurz aktualisieren (HF-07).
    - `scripts/zwischenrufe.sh pruefen DATEI`. Der Zug endet erst mit Exit 0.
 
    Das Skript (im Skillverzeichnis) setzt „AB HIER NEUE ZWISCHENRUFE“ und `>>>`; schreibe Antworten und Marken nie von Hand hinein.

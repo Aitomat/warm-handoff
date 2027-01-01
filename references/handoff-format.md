@@ -69,6 +69,10 @@ Each wave has one writable RTF in the project root. The user reads and writes in
 | After working through it | `antworten FILE.rtf ANSWER.md` | Save and verify, retain edits in place, reply at the top and reopen (RT-07) |
 | Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
 
+Each new RTF starts with an empty diary at the bottom. For “So far in this wave”, add `--lang en` after the title with `neu` (default German). Update with `antworten FILE.rtf ANSWER.md --tagebuch NOTES.md` or separately with `tagebuch FILE.rtf NOTES.md`.
+
+Write one line per topic, e.g. `search | in progress | Search | Test pending`. Use `in progress`, `done` or `decided`. Reusing a key replaces the entry and moves it to the top with the current time. Deleted keys stay blocked in `format.json` for the wave. Read and answer annotations as interjections. `kompakt FILE.rtf [--behalte N]` archives older replies (keeps 3 by default) and leaves the diary in place. Unsaved or pending input blocks both standalone commands.
+
 Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
 
 Ongoing `.md` files retain their existing flow with an appended answer, `Neue Zwischenrufe gelesen: ja/nein` and end marker. To migrate, save first and run `umstellen OLD.md NEW.rtf [TITLE]`. The original stays untouched. The RTF contains the previous blocks verbatim, newest first. Continue only there.

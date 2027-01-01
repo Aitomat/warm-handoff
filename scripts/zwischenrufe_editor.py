@@ -49,7 +49,7 @@ SAVE = """
 """
 
 
-def editor(path, capture, saving):
+def editor(path, capture, saving, strict=False):
     if not shutil.which('osascript'):
         if sys.platform == 'darwin' or path.suffix == '.rtf':
             raise ValueError('osascript fehlt')
@@ -61,11 +61,16 @@ def editor(path, capture, saving):
         return False
     if running != b'true':
         raise ValueError('TextEdit-Status unbekannt')
+    operation = SAVE if saving else ''
+    if strict:
+        operation = 'if modified of d then return "ungesichert"'
     status = subprocess.check_output(
-        ['osascript', '-', str(path), str(capture)], input=(SCRIPT % (SAVE if saving else '')).encode(),
+        ['osascript', '-', str(path), str(capture)], input=(SCRIPT % operation).encode(),
         stderr=subprocess.PIPE, env={**os.environ, 'LC_ALL': 'en_US.UTF-8'}).strip()
     if status == b'nicht offen':
         return False
+    if status == b'ungesichert':
+        raise ValueError(f'Ungesicherte Eingaben in TextEdit: {path}')
     if status != b'erfasst':
         raise ValueError('Editorzustand unklar oder während des Sicherns geändert')
     return True
@@ -73,6 +78,15 @@ def editor(path, capture, saving):
 
 def lines(text):
     return text.replace('\xa0', ' ').replace('\u202f', ' ').splitlines()
+
+
+def require_saved(path, data, temp):
+    """Read-only preflight for both files affected by archiving."""
+    with tempfile.NamedTemporaryFile(dir=temp) as stream:
+        capture = Path(stream.name)
+        if editor(path, capture, False, strict=True):
+            if lines(capture.read_text(encoding='utf-8')) != lines(plaintext(data)):
+                raise ValueError(f'Ungesicherte Eingaben in TextEdit: {path}')
 
 
 def check(action, path, state, temp):

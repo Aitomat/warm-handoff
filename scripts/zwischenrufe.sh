@@ -1,11 +1,13 @@
 #!/bin/bash
 # Zwischenrufe-Datei verlustfrei führen / keep the interjections file without losing input.
 #
-#   zwischenrufe.sh neu       DATEI [TITEL]      RTF anlegen und öffnen
+#   zwischenrufe.sh neu       DATEI [TITEL] [--lang de|en]  RTF anlegen und öffnen
 #   zwischenrufe.sh umstellen ALT.md NEU.rtf [TITEL]   Markdown übernehmen, Original bleibt
 #   zwischenrufe.sh lesen     DATEI              alles Neue zeigen und als gelesen merken
 #   zwischenrufe.sh zeigen    DATEI              wie lesen, ohne sich etwas zu merken
-#   zwischenrufe.sh antworten DATEI TEXT.md|-    Antwort eintragen, bei Neuem abbrechen
+#   zwischenrufe.sh antworten DATEI TEXT.md|- [--tagebuch DATEI.md]  Antwort eintragen, bei Neuem abbrechen
+#   zwischenrufe.sh tagebuch  DATEI.rtf DATEI.md   Schlüssel | Status | Thema | Ergebnis
+#   zwischenrufe.sh kompakt   DATEI.rtf [--behalte N]   ältere Antworten archivieren
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
 # DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
 # Exit: 0 gut · 2 Aufruf/Datei falsch · 3 keine Antwort geschrieben (Neues, nicht gelesen, Editor unklar)
@@ -20,7 +22,7 @@ MARKE='AB HIER NEUE ZWISCHENRUFE'
 # Nur eine Zeile, die allein aus der Marke besteht. Zitiert der Nutzer sie im Satz, zählt sie nicht.
 MARKE_RE="^[[:space:]#*_]*${MARKE}[[:space:]:*_]*\$"
 
-hilfe() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+hilfe() { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
 [ "$#" -ge 2 ] || hilfe
 BEFEHL="$1"; DATEI="$2"; shift 2
 case "$BEFEHL:$DATEI" in
@@ -116,13 +118,20 @@ if [[ "$DATEI" == *.rtf ]]; then
   SCHLUESSEL="$(printf '%s' "$DATEI" | shasum -a 256 | cut -d' ' -f1)"
   RTF_STAND="$STAND/$SCHLUESSEL"
   case "$BEFEHL" in
-    neu|umstellen) [ "$#" -le 1 ] || hilfe ;;
+    neu|umstellen) ;;
+    kompakt)
+      if [ "$#" -eq 0 ]; then set -- 3
+      elif [ "$#" -eq 2 ] && [ "$1" = --behalte ] && [[ "$2" =~ ^[0-9]+$ ]]; then set -- "$2"
+      else hilfe; fi ;;
+    tagebuch) [ "$#" -eq 1 ] && [ -f "$1" ] || hilfe ;;
     lesen|zeigen|pruefen)
       [ "$#" -eq 0 ] || hilfe
       if [ "$BEFEHL" != pruefen ]; then editor_pruefen "$RTF_STAND"; fi
       ;;
     antworten)
-      [ "$#" -eq 1 ] || hilfe
+      if [ "$#" -ne 1 ]; then
+        [ "$#" -eq 3 ] && [ "$2" = --tagebuch ] && [ -f "$3" ] || hilfe
+      fi
       if [ "$1" = - ]; then cat > "$TMP/antwort"
       else [ -f "$1" ] || hilfe; cat < "$1" > "$TMP/antwort"; fi
       grep -aq '[^[:space:]]' "$TMP/antwort" || hilfe
@@ -131,8 +140,6 @@ if [[ "$DATEI" == *.rtf ]]; then
         echo 'Kein gelesener RTF-Stand. Erst lesen und Zustandsordner prüfen.' >&2
         exit 3
       fi
-      editor_pruefen "$RTF_STAND" || exit 3
-      WIEDER_AUF=ja
       ;;
     *) hilfe ;;
   esac
@@ -149,6 +156,8 @@ import sys
 
 _, scripts, action, filename, state, temp, marker, now, *args = sys.argv
 sys.path.insert(0, scripts)
+from zwischenrufe_editor import check as check_editor, require_saved
+from zwischenrufe_archiv import archive, split_compact
 from handoff_common import publish_new, replace_checked
 from render_rtf import Paragraph, inbox_read, inbox_render, reply_paragraph
 
@@ -204,9 +213,10 @@ def check_path():
         abort('RTFD mit möglichen Anhängen. Erst prüfen.')
 
 
-def publish(rows, gold, pending='', previous=None):
+def publish(rows, gold, diary, pending='', previous=None, moving=None):
+    rows = rows + diary.footer()
     gold.update(range(4, header_size))
-    data, rows = inbox_render(rows, gold, path)
+    data, rows = inbox_render(rows, gold, path, autolink=moving is None)
     md = ('\n'.join(r.markdown if r.markdown is not None else r.text for r in rows)+'\n').encode()
     # Store display text separately only where it differs from the Markdown.
     # Never reparse an old link against a possibly changed file system.
@@ -217,7 +227,7 @@ def publish(rows, gold, pending='', previous=None):
             if row.markdown is not None and row.markdown != row.text:
                 formats[i]['visible'] = row.text
     info = dict(gold=sorted(gold), links={i:r.links for i,r in enumerate(rows) if r.links},
-                formats=formats, header_size=header_size,
+                formats=formats, header_size=header_size, diary=diary.state(),
                 pending=pending, digest=hashlib.sha256(md).hexdigest())
     check_path()
     if previous is None:
@@ -229,11 +239,21 @@ def publish(rows, gold, pending='', previous=None):
                 abort('Datei hat sich gerade geändert. Erneut lesen.')
         unchanged()
         replace_checked(backup, previous)
-        replace_checked(path, data, unchanged, mode=0o644)
+        if moving:
+            verify = archive(path, *moving, now, root, temp, unchanged)
+
+        def check():
+            if action in ('kompakt', 'tagebuch'):
+                require_saved(path, previous, temp)
+            if moving:
+                verify()
+            unchanged()
+        replace_checked(path, data, check, mode=0o644)
     replace_checked(source, md)
     replace_checked(metadata, json.dumps(info, ensure_ascii=False).encode())
     replace_checked(seen, data if not pending else b'')
-    print('angelegt:' if previous is None else 'beantwortet:', path)
+    label = {'antworten': 'beantwortet', 'kompakt': 'gekürzt', 'tagebuch': 'aktualisiert'}
+    print(label.get(action, 'angelegt')+':', path)
 
 
 def load():
@@ -249,7 +269,7 @@ def load():
         rows.append(Paragraph(line if visible is None else visible, links,
                               line if visible is not None else None, fmt.get('role', ''),
                               tuple(map(tuple, fmt.get('spans', [])))))
-    return rows, set(info['gold']), info['pending'], info.get('header_size', 5)
+    return rows, set(info['gold']), info['pending'], info.get('header_size', 5), info
 
 
 def show(rows):
@@ -336,29 +356,119 @@ def changes(old, current, previous_gold, pending, previous_header, display):
     return quotes, history, gold
 
 
+TITLES = {'de': 'Bisher in dieser Welle', 'en': 'So far in this wave'}
+STATUS = {'de': ('erledigt', 'läuft', 'entschieden'), 'en': ('done', 'in progress', 'decided')}
+
+
+class Diary:
+    def __init__(self, lang='de', keys=(), deleted=()):
+        self.lang = lang
+        self.keys = keys
+        self.entries = {}
+        self.deleted = set(deleted)
+
+    def state(self):
+        return dict(lang=self.lang, keys=list(self.entries), deleted=sorted(self.deleted))
+
+    def footer(self):
+        return [Paragraph(TITLES[self.lang], role='heading'), *self.entries.values()]
+
+    def detach(self, old, current):
+        # Trust only the recorded suffix. A matching heading in user prose
+        # is never a delimiter. Unmatched paragraphs go through normal diff.
+        start = len(old) - len(self.keys) - 1
+        if (start < 0 or old[start].role != 'heading' or old[start].text != TITLES[self.lang]
+                or any(row.role != 'diary' for row in old[start+1:])):
+            abort('Tagebuch und Formatstand widersprechen sich.')
+        matched, cleared = {}, set()
+        for op, a, b, c, d in edits(old, current):
+            if op == 'equal':
+                for i in range(max(a, start), b):
+                    matched[i] = c+i-a
+            elif op == 'replace' and a > start and d-c <= b-a:
+                # Deleting the text alone can leave empty paragraphs behind.
+                if all(row == blank for row in current[c:d]):
+                    cleared.update(range(c, d))
+        for i, key in enumerate(self.keys, start+1):
+            if i not in matched:
+                self.deleted.add(key)
+            elif key not in self.deleted:
+                self.entries[key] = old[i]
+        generated = set(matched.values()) | cleared
+        return old[:start], [row for i, row in enumerate(current) if i not in generated]
+
+    def update(self, filename):
+        for number, line in enumerate(Path(filename).read_text().splitlines(), 1):
+            if not line.strip():
+                continue
+            parts = [part.strip() for part in line.strip().removeprefix('- ').split('|', 3)]
+            if len(parts) != 4 or not all(parts):
+                abort(f'Tagebuch Zeile {number}: Schlüssel | Status | Thema | Ergebnis', 2)
+            key, status, topic, result = parts
+            key = key.casefold()
+            index = next((values.index(status) for values in STATUS.values() if status in values), None)
+            if index is None:
+                abort(f'Tagebuch Zeile {number}: unbekannter Status {status}', 2)
+            if key in self.deleted:
+                continue
+            label = STATUS[self.lang][index]
+            row = Paragraph(f'{now[-5:]} · {label} · {topic} — {result}', role='diary')
+            self.entries.pop(key, None)
+            self.entries = {key: row, **self.entries}
+
+
 def run():
     check_path()
     if action in ('neu', 'umstellen'):
         if path.exists():
             abort('Ziel existiert bereits.', 2)
+        lang = 'de'
+        if len(args) >= 2 and args[-2] == '--lang':
+            lang = args.pop()
+            args.pop()
+        if len(args) > 1 or lang not in TITLES or args == ['--lang']:
+            abort('Titel oder Sprache ungültig.', 2)
         title = args[0] if args else 'Zwischenrufe'
         if '\n' in title or '\r' in title:
             abort('Titel muss einzeilig sein.', 2)
         history, pending = migrate() if action == 'umstellen' else ([], '')
-        publish(head(title)+history, set(), pending)
+        publish(head(title)+history, set(), Diary(lang), pending)
         return
-    data = path.read_bytes() if action == 'pruefen' else (Path(temp)/'jetzt').read_bytes()
+    data = (Path(temp)/'jetzt').read_bytes() if action in ('lesen', 'zeigen') else path.read_bytes()
+    if action in ('kompakt', 'tagebuch'):
+        require_saved(path, data, temp)
     if not source.exists() or not metadata.exists():
         abort('Zustand fehlt. RTF und Zustandsordner prüfen.')
-    old, gold, pending, previous_header = load()
+    original, gold, pending, previous_header, info = load()
     try:
-        current = read_saved(data, old)
+        snapshot = read_saved(data, original)
+        diary = Diary(**info.get('diary', {}))
+        old, current = (diary.detach(original, snapshot) if 'diary' in info
+                        else (original, snapshot))
     except (ValueError, subprocess.SubprocessError) as error:
         abort('RTF nicht lesbar: '+str(error))
     dirty = bool(pending) or old != current
     read = seen.read_bytes() if seen.exists() else b''
     # TextEdit can rewrite fonts or the colour table on save.
-    same = data == read or (read and current == read_saved(read, old))
+    same = data == read or (read and snapshot == read_saved(read, original))
+    if not dirty and read and snapshot != original:
+        same = True
+    if action in ('kompakt', 'tagebuch'):
+        if dirty or not same:
+            abort('Zuerst alle Zwischenrufe lesen und beantworten.')
+        moving = None
+        if action == 'kompakt':
+            old, gold, moved, highlights = split_compact(old, gold, previous_header, int(args[0]), now)
+            if moved:
+                moving = moved, highlights
+            elif snapshot == original:
+                return
+        else:
+            diary.update(args[0])
+        rows = head(old[2].text) + old[previous_header:]
+        publish(rows, {i+header_size-previous_header for i in gold if i >= previous_header},
+                diary, previous=data, moving=moving)
+        return
     if action == 'pruefen':
         if dirty and not same:
             abort('Ungelesene Zwischenrufe.', 4)
@@ -376,6 +486,9 @@ def run():
         return
     if action == 'lesen':
         sys.stdout.flush()
+        if diary.deleted and 'diary' in info:
+            info['diary']['deleted'] = sorted(diary.deleted)
+            replace_checked(metadata, json.dumps(info, ensure_ascii=False).encode())
         replace_checked(seen, data)
         return
     if not same:
@@ -383,6 +496,18 @@ def run():
     answer = (Path(temp)/'antwort').read_text().replace('ZEITMARKE', now)
     if not answer.strip():
         abort('Antwort ist leer.', 2)
+    if len(args) == 3:
+        diary.update(args[2])
+    if check_editor(action, path, root, Path(temp)):
+        raise SystemExit(3)
+    (Path(temp)/'reopen').touch()
+    saved = (Path(temp)/'jetzt').read_bytes()
+    if saved != data:
+        after = read_saved(saved, original)
+        if after != snapshot:
+            changes(original, after, gold, pending, previous_header, True)
+            abort('Neues seit dem Lesen. Erst lesen und Antwort ergänzen.')
+        data = saved
     rows = head(old[2].text)
     rows.append(Paragraph('─'*24, role='rule'))
     if quotes:
@@ -392,7 +517,7 @@ def run():
     rows.extend(reply_paragraph(line, path) for line in answer.removesuffix('\n').split('\n'))
     rows.append(blank)
     highlight = {len(rows)+i for i in preserved}
-    publish(rows+history, highlight, previous=data)
+    publish(rows+history, highlight, diary, previous=data)
 
 
 try:
@@ -401,7 +526,7 @@ try:
         fcntl.flock(lock, fcntl.LOCK_EX)
         run()
 except (OSError, ValueError, subprocess.SubprocessError) as error:
-    abort(str(error), 2)
+    abort(str(error), 3 if action in ('kompakt', 'tagebuch') else 2)
 PY
   case "$BEFEHL" in
     neu|umstellen) WIEDER_AUF=ja ;;

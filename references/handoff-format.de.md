@@ -69,6 +69,10 @@ Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und sch
 | Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
 | Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
 
+Jede neue RTF beginnt mit einem leeren Abschnitt „Bisher in dieser Welle“ ganz unten. Für Englisch bei `neu` nach dem Titel `--lang en` angeben. Mit `antworten DATEI.rtf ANTWORT.md --tagebuch NOTIZEN.md` oder separat mit `tagebuch DATEI.rtf NOTIZEN.md` aktualisieren.
+
+Je Zeile etwa `suche | läuft | Suche | Test offen`. Status ist `läuft`, `erledigt` oder `entschieden`. Derselbe Schlüssel ersetzt den Eintrag und setzt ihn mit aktueller Uhrzeit nach oben. Gelöschte Schlüssel bleiben in `format.json` für die Welle gesperrt. Anmerkungen als Zwischenrufe lesen und beantworten. `kompakt DATEI.rtf [--behalte N]` archiviert ältere Antworten (Vorgabe 3 bleiben) und lässt das Tagebuch stehen. Ungesicherte oder offene Eingaben blockieren beide Einzelbefehle.
+
 Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
 
 Laufende `.md` behalten den bisherigen Ablauf mit angehängter Antwort, `Neue Zwischenrufe gelesen: ja/nein` und Endmarke. Zur Umstellung zuerst speichern, dann `umstellen ALT.md NEU.rtf [TITEL]`. Die alte Datei bleibt unberührt. Die RTF enthält die bisherigen Blöcke im Wortlaut, neueste zuerst. Nur dort weiterarbeiten.
