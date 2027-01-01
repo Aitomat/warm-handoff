@@ -18,7 +18,7 @@ A Codex lead has skipped exactly these before. The checklist is in the
 - [ ] One inbox: handoff footer until wave start, then one editable interjections RTF per wave.
 - [ ] Open [handoff format](references/handoff-format.md) in full first.
 - [ ] Read the predecessor unfiltered, first line to last.
-- [ ] Bundle at wave end: build, install, push, handoff — in one pass.
+- [ ] Check authorization for closing and publishing under WV-12 and WV-21.
 
 ## 1. Read everything first — never guess the source
 
@@ -42,47 +42,11 @@ A Codex lead has skipped exactly these before. The checklist is in the
 - **Open the reference** before writing: `references/handoff-format.md` in the
   skill repo (rules HF-05 and HF-06). "I know the format" does not count.
 
-## 2. The required blocks, in this order
+## 2. Structure and interjections
 
-1. **Header:** line 1 the document's own absolute path, line 2 `Stand:` from
-   `date`, then the **copy line** as one unbroken line pointing at the new
-   editable answer file: `Ich habe das Handoff bearbeitet: /absolute/path/new.rtf`.
-   Then the title **carrying the file's own revision ID** (`…-r.md` → title names `r`), measured time with time zone, predecessor, and a note
-   about the `>>>` answer fields.
-2. **State in three sentences** — objective, verified state, next action; plus
-   mode (interim / resumable / complete) and the authorization in force.
-3. **Remaining budget** — measurement source, age, scope; otherwise "not measured".
-4. **Expected agent results** — ID, owner, observed status, worktree/branch/base,
-   report path, known runtime limits.
-5. **New user input since the predecessor (verbatim, HF-08)** and **what I did
-   with it** — every new original mapped to a status and evidence. Older originals stay linked in the archived predecessor; every still-open older wish appears under "Running and pending" with its source.
-6. **Previous test answers — what came of them** and **test list vN** with empty
-   `>>>Userantwort:` fields. No open test counts as passed.
-7. **Questions for you** with `>>>Antwort:`; keep optional questions apart from
-   the decisions that actually block the next step.
-8. **The through line**, **short roadmap**, **measurement of the wave** (numbers,
-   what went wrong, what it cost, lessons), **main documents**, **further
-   documents**, **active tools of this project** — real paths, actual
-   availability.
-9. **Memory** — four to six concrete long-term and short-term points each.
-10. **Cost table** — source, age, main/worker shares, measurement gaps.
-10b. **Logbook** — what actually happened in this wave, with timestamps.
-11. Last of all, **collection for the next handoff** with origin path and `>>>`.
+Check all 17 sections against HF-06 in [handoff format](references/handoff-format.md). Reconcile new input from the footer, inbox, archive and chat item by item. Link older open requests and list outstanding reports under “Running and pending”.
 
-**Exactly ONE active collection / Zwischenrufe inbox**, and it switches with the
-wave clock (user 2026-09-14): between handoff and wave start the RTF footer
-`SAMMLUNG FÜR DAS NÄCHSTE HANDOFF` is the only inbox — the Zwischenrufe file is
-**not** created together with the handoff. It comes into being at wave start and
-is then the only inbox until the next handoff. Two parallel inboxes have already
-swallowed answers.
-
-**Do not wait, close out.** At the end of a wave do not wait for one more agent
-report: write the handoff, open it, push, report. Outstanding reports belong
-under "running and pending"; they do not hold up completion.
-
-Each wave has **one editable RTF** for interjections and replies. The user dictates into the empty gold `>>> ` at the top and saves with Cmd-S. Their exact words and the reply appear below, newest first. Edits to older passages are picked up too.
-
-Use [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) with `neu FILE.rtf`, `lesen` (read), `zeigen` (preview), `antworten` (reply) and `pruefen` (check). Continue an existing `.md` or use `umstellen OLD.md NEW.rtf [TITLE]` to migrate it. The original stays intact. On exit 3 resolve the cause and read again. See HF-07 in [handoff format](references/handoff-format.md).
+Use [zwischenrufe.sh](scripts/zwischenrufe.sh) per HF-07. Before switching, verify that all replies are saved and `pruefen` exits with 0. Carry unanswered questions into the handoff even without further input.
 
 ## 3. The four scripts
 
@@ -93,7 +57,7 @@ Always use them; never rebuild them by hand.
 | [`handoff-rtf.sh`](scripts/handoff-rtf.sh) | Markdown → RTF twin: clickable link fields, 18 pt, gold answer paragraphs | `scripts/handoff-rtf.sh docs/handoff-new.md /project/handoff-new.rtf --project-root /project` |
 | [`handoff-inputs.py`](scripts/handoff-inputs.py) | Snapshot of the saved sources with hash and timestamp before reading and writing | `python3 scripts/handoff-inputs.py …` |
 | [`handoff-pruefen.py`](scripts/handoff-pruefen.py) | **Required before and after rendering:** path and as-of lines, revision ID in the title, copy line, self-references in the header, HF-06 section order; with an RTF twin also its header | `python3 scripts/handoff-pruefen.py docs/handoff-new.md` |
-| [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Required step before finalizing:** requires the immediate predecessor's final collection footer verbatim, checks the reference to its answer fields, and reports answers repeated verbatim (HF-08) | `scripts/sammlung-pruefen.sh docs/handoff-new.md [prev.rtf]` — pass answered predecessors as the saved RTF |
+| [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Before and after rendering** requires the immediate predecessor's final collection footer verbatim, checks the reference to its answer fields, and reports answers repeated verbatim (HF-08) | `scripts/sammlung-pruefen.sh NEW.md PREV.rtf` and `scripts/sammlung-pruefen.sh NEW.rtf PREV.rtf` — pass answered predecessors as the saved RTF |
 
 `sammlung-pruefen.sh` is a heuristic, not a completeness proof. Reconcile answers
 outside recognized sections point by point as well.
@@ -111,7 +75,7 @@ Full detail in [RTF on macOS](references/rtf-macos.md).
 - Use `[Label](<docs/Open questions.md>)`, backticks or `⟦Screenshot: /absolute/path with spaces.png⟧` for paths containing spaces.
 - Behind `>>>`, pasted and typed text stays black on gold at 18 pt, including continuation and the document default. Agent text resets the background; exact control words and evidence scopes are in RT-03/RT-03b of the RTF reference linked above.
 - **Archive answered handoffs in `handoff-archiv/`** of the same project
-  (`mv`, never `rm`; user 2026-09-13 03:31).
+  (HF-04, HF-10).
 - After generating, `grep -c "file://" FILE.rtf` must be > 0 as soon as the
   document contains local references.
 - Roundtrip and hyperlink verification run automatically. They do **not** prove

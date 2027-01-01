@@ -22,7 +22,7 @@ Genau diese Punkte hat ein Codex-Chef schon übersprungen. Die Checkliste steht 
 - [ ] Ein Eingang: bis Wellenstart der Handoff-Fuß, danach eine beschreibbare Zwischenrufe-RTF pro Welle.
 - [ ] Zuerst das [Handoff-Format](references/handoff-format.de.md) vollständig öffnen.
 - [ ] Den Vorgänger ungefiltert lesen, erste bis letzte Zeile.
-- [ ] Bündel am Wellenende: bauen, installieren, pushen, Handoff — in einem Durchgang.
+- [ ] Abschluss und Veröffentlichung nur im erlaubten Umfang nach WV-12 und WV-21.
 
 ## 1. Vorher lesen — vollständig, nicht geraten
 
@@ -45,46 +45,11 @@ Genau diese Punkte hat ein Codex-Chef schon übersprungen. Die Checkliste steht 
 - **Die Referenz öffnen**, bevor geschrieben wird: `references/handoff-format.de.md`
   im Skill-Repo (Regeln HF-05 und HF-06). „Ich kenne das Format" zählt nicht.
 
-## 2. Die Pflichtblöcke — in dieser Reihenfolge
+## 2. Aufbau und Zwischenrufe
 
-1. **Kopf:** Zeile 1 der eigene absolute Pfad, Zeile 2 `Stand:` aus `date`,
-   danach die **Kopierzeile** als eine ungeteilte Zeile:
-   `Ich habe das Handoff bearbeitet: /absoluter/Pfad/zur/neuen.rtf`
-   Danach Titel **mit der eigenen Kennung** (Dateiname `…-r.md` → Titel nennt `r`), gemessene Zeit mit Zeitzone, Vorgänger, Hinweis auf `>>>`-Felder.
-2. **Der Stand in drei Sätzen** — Ziel, überprüfter Stand, nächste Aktion; dazu
-   Modus (Zwischenstand / fortsetzbar / abgeschlossen) und gültige Autorisierung.
-3. **Was noch im Tank ist** — Messquelle, Alter, Umfang; sonst „nicht gemessen".
-4. **Erwartete Agenten-Ergebnisse** — ID, Besitzer, beobachteter Status,
-   Worktree/Branch/Basis, Berichtspfad, bekannte Laufzeitgrenzen.
-5. **Neue Nutzereingaben seit dem Vorgänger (wörtlich, HF-08)** und
-   **Was ich daraus gemacht habe** — jedes neue Original mit Status und Beleg. Ältere Originale bleiben per Verweis im archivierten Vorgänger; jeder noch offene ältere Wunsch steht mit Quelle unter „Laufend und offen“.
-6. **Vorige Testantworten — was daraus wurde** und **Testliste vN** mit leeren
-   `>>>Userantwort:`-Feldern. Kein offener Test gilt als bestanden.
-7. **Fragen an dich** mit `>>>Antwort:`; optionale Fragen getrennt von den
-   Entscheidungen, die den nächsten Schritt wirklich sperren.
-8. **Der rote Faden**, **Kurz-Roadmap**, **Messung der Welle** (Zahlen, was
-   schiefging, was es gekostet hat, Lehren), **Hauptdokumente**, **Weitere
-   Dokumente**, **Aktive Werkzeuge dieses Projekts** — echte Pfade, tatsächliche
-   Verfügbarkeit.
-9. **Gedächtnis** — je vier bis sechs konkrete Lang- und Kurzzeitpunkte.
-10. **Kostentabelle** — Quelle, Alter, Haupt-/Arbeiteranteile, Messlücken.
-10b. **Logbuch** — was in dieser Welle tatsächlich passiert ist, mit Zeitstempeln.
-11. Ganz zuletzt **SAMMLUNG FÜR DAS NÄCHSTE HANDOFF** mit Ursprungspfad und `>>>`.
+Prüfe alle 17 Teile nach HF-06 im [Handoff-Format](references/handoff-format.de.md). Gleiche die neuen Eingaben aus Fußbereich, Zwischenrufen, Archiv und Chat einzeln ab. Verweise auf ältere offene Wünsche und nenne ausstehende Berichte unter „Laufend und offen“.
 
-**Genau EIN aktiver Sammlungs- bzw. Zwischenrufe-Abschnitt**, und er wechselt
-mit dem Wellentakt: Zwischen Handoff und Wellenstart ist der
-RTF-Fußbereich `SAMMLUNG FÜR DAS NÄCHSTE HANDOFF` der einzige Eingang — die
-Zwischenrufe-Datei wird **nicht** zusammen mit dem Handoff angelegt. Erst beim
-Wellenstart entsteht sie und ist dann bis zum nächsten Handoff der einzige
-Eingang. Zwei parallele Eingänge haben schon Antworten verschluckt.
-
-**Nicht warten, abschließen.** Am Wellenende nicht auf eine weitere
-Agentenmeldung warten: Handoff schreiben, öffnen, pushen, melden. Offene
-Meldungen stehen unter „Laufend und offen"; sie halten den Abschluss nicht auf.
-
-Pro Welle gibt es **eine beschreibbare RTF** für Zwischenrufe und Antworten. Der Nutzer diktiert oben ins leere goldene `>>> ` und sichert mit Cmd-S. Darunter stehen sein Wortlaut und die Antwort, das Neueste zuerst. Auch Ergänzungen an älteren Stellen werden gelesen.
-
-Verwende [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) mit `neu DATEI.rtf`, `lesen`, `zeigen`, `antworten` und `pruefen`. Laufende `.md` weiterführen oder mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Das Original bleibt erhalten. Bei Exit 3 Ursache klären und erneut lesen. Siehe HF-07 im [Handoff-Format](references/handoff-format.de.md).
+Nutze [zwischenrufe.sh](scripts/zwischenrufe.sh) nach HF-07. Prüfe vor dem Wechsel, ob alle Antworten gesichert sind und `pruefen` mit 0 endet. Übernimm offene Fragen auch ohne weitere Eingabe ins Handoff.
 
 ## 3. Die vier Skripte
 
@@ -95,7 +60,7 @@ Immer benutzen, nie von Hand nachbauen.
 | [`handoff-rtf.sh`](scripts/handoff-rtf.sh) | Markdown → RTF-Zwilling: klickbare Linkfelder, 18 pt, goldene Antwortabsätze | `scripts/handoff-rtf.sh docs/handoff-neu.md /projekt/handoff-neu.rtf --project-root /projekt` |
 | [`handoff-inputs.py`](scripts/handoff-inputs.py) | Momentaufnahme der gespeicherten Quellen mit Hash und Zeitpunkt, bevor gelesen und geschrieben wird | `python3 scripts/handoff-inputs.py …` |
 | [`handoff-pruefen.py`](scripts/handoff-pruefen.py) | **Pflichtschritt vor und nach dem Rendern:** Pfad- und Standzeile, Kennung im Titel, Kopierzeile, Selbstverweise im Kopf, Abschnittsfolge HF-06; mit RTF-Zwilling auch dessen Kopf | `python3 scripts/handoff-pruefen.py docs/handoff-neu.md` |
-| [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Pflichtschritt vor dem Finalisieren:** verlangt den letzten Sammlungsfuß des direkten Vorgängers wörtlich, prüft den Verweis auf dessen Antwortfelder und meldet wörtlich wiederholte Antworten (HF-08) | `scripts/sammlung-pruefen.sh docs/handoff-neu.md [vorgaenger.rtf]` — beantwortete Vorgänger als gespeichertes RTF übergeben |
+| [`sammlung-pruefen.sh`](scripts/sammlung-pruefen.sh) | **Vor und nach dem Rendern** verlangt den letzten Sammlungsfuß des direkten Vorgängers wörtlich, prüft den Verweis auf dessen Antwortfelder und meldet wörtlich wiederholte Antworten (HF-08) | `scripts/sammlung-pruefen.sh NEU.md ALT.rtf` und `scripts/sammlung-pruefen.sh NEU.rtf ALT.rtf` — beantwortete Vorgänger als gespeichertes RTF übergeben |
 
 `sammlung-pruefen.sh` ist eine Heuristik, kein Vollständigkeitsbeweis. Antworten
 außerhalb erkannter Abschnitte zusätzlich Punkt für Punkt abgleichen.
@@ -113,7 +78,7 @@ Das Markdown ist die Agentenquelle, die **RTF ist die Datei, in der der Nutzer a
   oder als `⟦Screenshot: /absoluter/Pfad mit Leerzeichen.png⟧`.
 - Hinter `>>>` bleibt eingefügter und getippter Text schwarz auf Gold in 18 pt, einschließlich Fortsetzung und Dokumentstandard. Agententext setzt den Hintergrund zurück; die exakten Steuerworte und Beleggrenzen stehen in RT-03/RT-03b der oben verlinkten RTF-Referenz.
 - **Beantwortete Handoffs nach `handoff-archiv/`** des Projekts ablegen
-  (`mv`, nie `rm`).
+  (HF-04, HF-10).
 - Nach dem Erzeugen `grep -c "file://" DATEI.rtf`: > 0, sobald das Dokument
   lokale Verweise enthält.
 - Textroundtrip und HYPERLINK-Prüfung laufen automatisch. Sie belegen **nicht**

@@ -4,31 +4,38 @@
 zwischenrufe-hook.py prompt   UserPromptSubmit: Uhrzeit und ungelesene Zwischenrufe in den Kontext
 zwischenrufe-hook.py stop     Stop: einmal erinnern, wenn Gelesenes unbeantwortet ist oder die Eingangsmarke fehlt
 
-Eingang: $ZWISCHENRUFE_DATEI, sonst die jüngste _zwischenrufe-*.rtf oder .md im Projektstamm.
+Eingang: feste RTF oder eindeutiger Projekteingang. Mehrere aktuelle nur auflisten.
 WARM_HANDOFF_HOOKS=aus schaltet ab (für Arbeiter-Sitzungen, die nicht antworten sollen).
 Fehler halten nie eine Sitzung auf: im Zweifel endet der Hook still mit Exit 0.
 """
-import datetime
 import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
 SKRIPT = Path(__file__).resolve().parents[2] / "scripts" / "zwischenrufe.sh"
-# Claude Code kürzt Hook-Text ab 10.000 Zeichen.
 GRENZE = 8000
+FRISCH = 2 * 24 * 3600
+SAMMELN = ("Antworten sammeln bis 5–10 Punkte, Themenwechsel oder Abschluss. "
+           "Chatfragen und Dringendes sofort beantworten.")
 
 
-def eingang(daten):
+def eingaenge(daten):
     fest = os.environ.get("ZWISCHENRUFE_DATEI")
     if fest:
-        return Path(fest) if Path(fest).is_file() else None
+        datei = Path(fest)
+        return [datei] if datei.suffix == ".rtf" and datei.is_file() and not datei.is_symlink() else []
     stamm = Path(os.environ.get("CLAUDE_PROJECT_DIR") or daten.get("cwd") or ".")
-    dateien = [p for p in stamm.glob("_zwischenrufe-*")
-               if p.suffix in (".rtf", ".md") and p.is_file() and not p.is_symlink()]
-    return max(dateien, key=lambda p: (p.stat().st_mtime_ns, p.suffix == ".rtf"), default=None)
+    dateien = sorted((-p.stat().st_mtime_ns, p) for p in stamm.glob("_zwischenrufe-*")
+                     if p.suffix in (".rtf", ".md") and not p.is_symlink() and p.is_file())
+    if not dateien:
+        return []
+    # Measure from the newest save, so a pause never hides the active inbox.
+    grenze = dateien[0][0] + FRISCH * 1_000_000_000
+    return [p for zeit, p in dateien if zeit <= grenze]
 
 
 def rufe(befehl, datei):
@@ -45,21 +52,26 @@ def merkzettel(daten, art):
     return ordner / f"hook-{sitzung}.{art}"
 
 
-def prompt(daten, datei):
-    zeilen = [f"Uhrzeit: {datetime.datetime.now():%d.%m.%Y-%H:%M}"]
-    if datei:
+def prompt(dateien):
+    zeit = subprocess.check_output(["date", "+%d.%m.%Y-%H:%M"], text=True).strip()
+    zeilen = [f"Uhrzeit: {zeit}"]
+    if len(dateien) > 1:
+        zeilen.append("Mehrere Zwischenrufe-Dateien, jüngste zuerst. Setze ZWISCHENRUFE_DATEI auf die aktive RTF.")
+        zeilen.extend(map(str, dateien))
+    elif dateien:
+        datei = dateien[0]
         code, befund = rufe("pruefen", datei)
         if code == 4:
             _, text = rufe("zeigen", datei)
             if len(text) > GRENZE:
                 text = text[:GRENZE] + "\n[gekürzt, Rest mit „lesen“]"
-            zeilen += [f"Ungelesene Zwischenrufe in {datei}:", text, "",
-                       f'Zuerst bearbeiten: bash "{SKRIPT}" lesen "{datei}", danach antworten.']
-            merkzettel(daten, "gezeigt").write_text(str(datei), encoding="utf-8")
-        elif code in (2, 3):
+            befehl = shlex.join(["bash", str(SKRIPT), "lesen", str(datei)])
+            zeilen += [f"Ungelesene Zwischenrufe in {datei}:", text, "", befehl,
+                       "Bitte einordnen, lesen und Aufträge starten, gesammelt antworten. " + SAMMELN]
+        elif code == 5:
+            zeilen.append(f"Zwischenrufe in {datei} bereits gelesen. " + SAMMELN)
+        elif code:
             zeilen.append(f"Zwischenrufe in {datei} prüfen: {befund}")
-        elif code in (5, 6):
-            zeilen.append(f"Zwischenrufe in {datei}: gelesen, aber unbeantwortet oder ohne Eingangsmarke.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                                              "additionalContext": "\n".join(zeilen)}}, ensure_ascii=False))
 
@@ -67,23 +79,17 @@ def prompt(daten, datei):
 def stop(daten, datei):
     if daten.get("stop_hook_active") or not datei:
         return
-    code, befund = rufe("pruefen", datei)
-    gezeigt = merkzettel(daten, "gezeigt")
-    vorgelegt = gezeigt.exists() and gezeigt.read_text(encoding="utf-8") == str(datei)
-    # Ungelesenes (4) zählt nur, wenn der Prompt-Hook es dieser Sitzung vorgelegt hat
-    # oder ein früher gelesener Teil noch offen ist.
-    if code not in (4, 5, 6) or (code == 4 and not vorgelegt and "beantwortet" not in befund and "fehlt" not in befund):
+    code, _ = rufe("pruefen", datei)
+    if code not in (5, 6):
         return
-    # Je Dateistand höchstens eine Erinnerung; erst merken, dann melden.
-    stand = hashlib.sha256(datei.read_bytes()).hexdigest()
-    zettel = merkzettel(daten, "erinnert")
-    if zettel.exists() and zettel.read_text(encoding="utf-8") == stand:
+    # Exklusiv anlegen, auch zwei gleichzeitige Stop-Ereignisse melden nur einmal.
+    stand = hashlib.sha256(os.fsencode(datei) + datei.read_bytes()).hexdigest()
+    try:
+        merkzettel(daten, stand).touch(mode=0o600, exist_ok=False)
+    except FileExistsError:
         return
-    zettel.write_text(stand, encoding="utf-8")
-    print(json.dumps({"decision": "block", "reason": (
-        f"Zwischenrufe noch offen ({datei}): {' '.join(befund.split())} "
-        f'Mit bash "{SKRIPT}" lesen und antworten abschließen; das Skript setzt die Eingangsmarke.')},
-        ensure_ascii=False))
+    hinweis = SAMMELN if code == 5 else "Bitte prüfe Marke und Eingabefeld beim nächsten Lesen."
+    print(json.dumps({"systemMessage": f"Zwischenrufe ({datei}) · {hinweis}"}, ensure_ascii=False))
 
 
 def main():
@@ -91,7 +97,11 @@ def main():
         return
     try:
         daten = json.load(sys.stdin)
-        {"prompt": prompt, "stop": stop}[sys.argv[1]](daten, eingang(daten))
+        dateien = eingaenge(daten)
+        if sys.argv[1] == "prompt":
+            prompt(dateien)
+        elif sys.argv[1] == "stop" and len(dateien) == 1:
+            stop(daten, dateien[0])
     except Exception as fehler:  # noqa: BLE001 - ein Hook darf die Sitzung nie blockieren
         print(f"zwischenrufe-hook: {fehler}", file=sys.stderr)
 

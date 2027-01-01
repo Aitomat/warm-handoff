@@ -251,39 +251,134 @@ class HookTests(Basis):
     def kontext(self, **env):
         return self.hook("prompt", **env)["hookSpecificOutput"]["additionalContext"]
 
+    def setUp(self):
+        super().setUp()
+        self.datei = self.datei.with_suffix(".rtf")
+        self.env["ZWISCHENRUFE_DATEI"] = str(self.datei)
+
+    def eingabe(self, text):
+        self.datei.write_text(self.datei.read_text().replace(">>> ", ">>> " + text, 1))
+
+    def test_projekt_ohne_variable(self):
+        del self.env["ZWISCHENRUFE_DATEI"]
+        self.neu()
+        self.eingabe("Projektauftrag")
+        (self.projekt / "_zwischenrufe-link.rtf").symlink_to(self.datei)
+        text = self.kontext()
+        self.assertIn("Projektauftrag", text)
+        self.assertIn("lesen und Aufträge starten, gesammelt antworten", text)
+        self.assertEqual(self.ruf("pruefen").returncode, 4)
+        self.ruf("lesen")
+        self.assertIn(str(self.datei), self.hook("stop")["systemMessage"])
+
+    def test_mehrere_eingaenge(self):
+        del self.env["ZWISCHENRUFE_DATEI"]
+        self.neu()
+        self.eingabe("Keine automatische Auswahl")
+        alt = self.datei.with_suffix(".md")
+        alt.write_text(MARKE + "\n>>> Alter Text")
+        eben = self.datei.stat().st_mtime - 100
+        os.utime(alt, (eben, eben))
+        text = self.kontext()
+        self.assertLess(text.index(str(self.datei)), text.index(str(alt)))
+        self.assertNotIn("Keine automatische Auswahl", text)
+        self.assertNotIn("Alter Text", text)
+        self.assertIn("Keine automatische Auswahl", self.kontext(ZWISCHENRUFE_DATEI=str(self.datei)))
+        self.assertIsNone(self.hook("stop"))
+
+    def test_zeitfenster_ab_juengster_speicherung(self):
+        del self.env["ZWISCHENRUFE_DATEI"]
+        self.neu()
+        self.eingabe("Nur die aktive Datei")
+        alt = self.datei.with_suffix(".md")
+        alt.write_text(MARKE + "\n>>> Alter Text")
+        zuletzt = 1_700_000_000
+        grenze = zuletzt - 48 * 3600
+        os.utime(self.datei, (zuletzt, zuletzt))
+        os.utime(alt, (grenze, grenze))
+        text = self.kontext()
+        self.assertIn(str(alt), text)
+        self.assertNotIn("Nur die aktive Datei", text)
+        self.assertNotIn("Alter Text", text)
+        os.utime(alt, (grenze - 1, grenze - 1))
+        text = self.kontext()
+        self.assertIn("Nur die aktive Datei", text)
+        self.assertNotIn(str(alt), text)
+
+    def test_markdown_ohne_variable(self):
+        del self.env["ZWISCHENRUFE_DATEI"]
+        self.datei = self.datei.with_suffix(".md")
+        self.neu()
+        self.schreibe("\n>>> Altauftrag\n")
+        self.assertIn("Altauftrag", self.kontext())
+
+    def test_zeit_aus_date(self):
+        uhr = self.root / "bin/date"
+        uhr.write_text('#!/bin/bash\n[ "$1" = "+%d.%m.%Y-%H:%M" ] || exit 1\necho 17.02.2030-09:41\n')
+        uhr.chmod(0o755)
+        self.assertIn("Uhrzeit: 17.02.2030-09:41", self.kontext())
+
     def test_prompt_legt_ungelesenes_vor_ohne_es_abzuhaken(self):
-        self.assertIn("Uhrzeit: ", self.kontext())
         self.neu()
         self.assertNotIn("Zwischenrufe", self.kontext())
-        self.schreibe("Bitte größer\n")
-        self.assertIn("Bitte größer", self.kontext())
+        self.eingabe("Bitte testen")
+        text = self.kontext()
+        for teil in ("Bitte testen", "einordnen", "5–10", "Chat", "sofort"):
+            self.assertIn(teil, text)
         self.assertEqual(self.ruf("pruefen").returncode, 4)
+        self.ruf("lesen")
+        self.assertIn("sammeln", self.kontext())
+        self.assertEqual(self.ruf("pruefen").returncode, 5)
+
+    def test_dringender_hinweis_bei_kleiner_sammlung(self):
+        self.neu()
+        self.eingabe(r"Export\par Sofort stoppen, der Import schreibt weiter.")
+        before = self.datei.read_bytes()
+        hinweis = self.kontext()
+        self.assertIn("Sofort stoppen", hinweis)
+        self.assertIn("Dringendes sofort", hinweis)
+        self.assertIn("Import", self.ruf("lesen").stdout)
+        self.assertEqual(self.datei.read_bytes(), before)
+        self.assertEqual(self.antworte("Import gestoppt. Export vorgemerkt.").returncode, 0)
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
 
     def test_stop_erinnert_genau_einmal(self):
         self.neu()
-        self.schreibe("Bitte größer\n")
-        self.assertIsNone(self.hook("stop"), "Ungelesenes, das niemand vorgelegt bekam, hält nicht auf")
+        self.eingabe("Bitte testen")
+        self.assertIsNone(self.hook("stop"))
+        self.kontext()
+        self.assertIsNone(self.hook("stop"))
         self.ruf("lesen")
         self.assertIsNone(self.hook("stop", aktiv=True))
+        before = self.datei.read_bytes()
         meldung = self.hook("stop")
-        self.assertEqual(meldung["decision"], "block")
-        self.assertIn("antworten", meldung["reason"])
+        self.assertEqual(set(meldung), {"systemMessage"})
+        self.assertIn("sammeln", meldung["systemMessage"])
         self.assertIsNone(self.hook("stop"))
+        self.assertIn("systemMessage", self.hook("stop", sitzung="s2"))
+        self.assertEqual(self.datei.read_bytes(), before)
+        self.eingabe("Zweiter Punkt ")
+        after = self.datei.read_bytes()
+        self.assertIsNone(self.hook("stop"))
+        self.assertIn("Zweiter Punkt", self.ruf("lesen").stdout)
+        self.assertIn("systemMessage", self.hook("stop"))
+        self.assertIsNone(self.hook("stop"))
+        self.assertEqual(self.datei.read_bytes(), after)
         self.antworte()
         self.assertIsNone(self.hook("stop"))
 
-    def test_stop_erinnert_an_vorgelegtes_und_fehlende_endmarke(self):
+    def test_stop_bei_fehlender_marke_blockiert_nie(self):
         self.neu()
-        self.schreibe("Bitte größer\n")
-        self.kontext()
-        self.assertIsNone(self.hook("stop", sitzung="andere"))
-        self.assertEqual(self.hook("stop")["decision"], "block")
-        self.datei.write_text("Von Hand beantwortet\n\nZWISCHENRUFE BIS HIER BEARBEITET — 10:00\n", encoding="utf-8")
-        self.assertIn("Endmarke", self.hook("stop")["reason"])
+        self.datei.write_text(self.datei.read_text().replace(MARKE, "Text"))
+        self.ruf("lesen")
+        meldung = self.hook("stop")
+        self.assertEqual(set(meldung), {"systemMessage"})
+        self.assertIn("Marke", meldung["systemMessage"])
+        self.assertIsNone(self.hook("stop"))
 
     def test_abschaltbar_und_still_bei_fehlern(self):
         self.neu()
-        self.schreibe("Text\n")
+        self.eingabe("Text")
         self.assertIsNone(self.hook("prompt", WARM_HANDOFF_HOOKS="aus"))
         lauf = subprocess.run(["python3", str(HOOK), "stop"], env=self.env, input="kein json",
                               capture_output=True, text=True, timeout=60)

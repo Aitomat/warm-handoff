@@ -53,6 +53,16 @@ class HandoffPruefenTests(unittest.TestCase):
     def test_vollstaendiges_handoff_ist_sauber(self):
         self.assertEqual(self.befunde(handoff(self.md, 'r')), [])
 
+    def test_alle_17_teile_und_reihenfolge(self):
+        text = handoff(self.md, 'r')
+        for titel in ['Bearbeitungshinweis', *ABSCHNITTE, 'SAMMLUNG FÜR DAS NÄCHSTE HANDOFF']:
+            with self.subTest(titel=titel):
+                self.assertTrue(self.befunde(text.replace('## '+titel, 'Absatz')))
+        self.assertTrue(self.befunde(text.replace('## Logbuch','## Platz')
+                                         .replace('## Gedächtnis','## Logbuch')
+                                         .replace('## Platz','## Gedächtnis')))
+        self.assertTrue(self.befunde(text.replace('Ich habe das Handoff', 'Kopie')))
+
     def test_kopie_der_vorrevision_mit_fremder_kennung_wird_erkannt(self):
         # Handoff r trug Titel „(q)“ und „Antworten bitte im … -q.rtf“.
         befunde = self.befunde(handoff(self.md, 'r', titel_kennung='q', antwort_kennung='q'))
@@ -183,6 +193,33 @@ class SammlungPruefenTests(unittest.TestCase):
         result = self.run_check(alt, '# Neu\n\nWichtige Idee von Yasin\n')
         self.assertEqual(result.returncode, 0, result.stdout)
 
+
+    def test_sammlung_nach_rendern_am_rtf(self):
+        alt = self.root / '_handoff-alt.rtf'
+        alt.write_bytes(br'{\rtf1 COLLECTION FOR THE NEXT HANDOFF\par >>>Keep this wish\par}')
+        for nr, inhalt in enumerate(('Lücke', 'Keep this wish')):
+            md = self.root / f'_handoff-neu-{nr}.md'
+            md.write_text(inhalt)
+            subprocess.run(['bash', SCRIPTS / 'handoff-rtf.sh', md], check=True, capture_output=True)
+            # Der Markdown-Zwilling enthält in beiden Fällen die vollständige Sammlung.
+            md.write_text('Keep this wish')
+            pruefung = subprocess.run(['bash', SCRIPTS / 'sammlung-pruefen.sh',
+                                       md.with_suffix('.rtf'), alt], capture_output=True, text=True)
+            self.assertEqual(pruefung.returncode, 1 - nr, pruefung.stdout)
+            if nr == 0:
+                self.assertIn('FEHLT: >>>Keep this wish', pruefung.stdout)
+
+    def test_nur_rtf_vorgaenger_wird_nicht_uebersprungen(self):
+        alt = self.root / '_handoff-alt.rtf'
+        alt.write_bytes(br'{\rtf1 COLLECTION FOR THE NEXT HANDOFF\par >>>Keep this wish\par}')
+        neu = self.root / '_handoff-neu.md'
+        neu.write_text('# Neu')
+        cmd = ['bash', str(SCRIPTS / 'sammlung-pruefen.sh'), str(neu)]
+        fehlt = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(fehlt.returncode, 1, fehlt.stdout)
+        self.assertIn('Keep this wish', fehlt.stdout)
+        neu.write_text('Keep this wish')
+        self.assertEqual(subprocess.run(cmd, capture_output=True).returncode, 0)
 
     def test_rtf_vorgaenger_wird_als_klartext_gelesen(self):
         # Yasins Antworten stehen im gespeicherten RTF, nicht im Agenten-MD.

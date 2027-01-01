@@ -4,21 +4,17 @@
 
 Warm Handoff erhält Nutzereingaben und belegten Projektstand über Pausen hinweg. Außerdem definiert der Skill sichere, belegorientierte Arbeitswellen für Codex und Claude Code, ohne einen Host zum Kernablauf zu machen.
 
-Jede Änderung einer aktiven Regel wird auch in `AGENTS.md` nachgezogen. `AGENTS.md` ist die eine gemeinsame Anweisungsdatei für Codex, Claude Code und andere Agenten; aktuelle Claude-Code-Versionen lesen sie ebenfalls. Eine `CLAUDE.md` ist optional — höchstens ein einzeiliger Verweis oder ein Symlink auf `AGENTS.md`.
+Die gemeinsame `AGENTS.md` verweist auf die Regeln für Codex und Claude Code.
 
-## Warum Zwischenrufe-Datei und Handoff
+## Was es dir bringt
 
-Agenten arbeiten stundenlang; der Mensch soll nicht danebensitzen und warten. Warm Handoff gibt ihm zwei schlichte Dokumente statt eines Chats, den er beobachten muss:
+**Du bleibst kreativ, während die Agenten arbeiten.** Du musst nicht neben einem Chat sitzen und warten. Schreibe oder diktiere jede Idee, Korrektur oder Frage in ein Dokument und speichere. Der leitende Agent holt sie beim nächsten Aufwachen ab, beantwortet Fragen zuerst und gibt späte Ideen in Aufträge weiter, die noch nicht begonnen haben. Das Handoff trägt alles in die nächste Sitzung: was belegt ist, was noch läuft und was du entscheiden musst.
 
-- **Das Handoff** ist die Brücke zwischen Sessions. Es trägt, was belegt ist, was noch läuft oder offen ist, und die Fragen, die die nächste Session beantworten muss. Der Nutzer antwortet darin in seinem Tempo; Speichern (Cmd-S) ist die Freigabe. RTF-Handoffs bleiben dauerhaft im Archiv, als Dokumentation des Projekts.
-- **Die Zwischenrufe-Datei** ist der Eingang, solange eine Welle läuft. Jede Idee, Korrektur oder Frage, die einem einfällt, kommt dort hinein und wird gespeichert; der Chef holt sie beim nächsten Aufwachen ab, ohne unterbrochen zu werden.
+## Was ist neu?
 
-Der Vorteil: **Der Mensch bleibt kreativ, während die Agenten arbeiten.** Er kann stundenlang weiterdenken, diktieren und ergänzen, und nichts geht verloren, denn:
+Der Einstieg ist kürzer. Bis zum Wellenstart schreibst du ins Handoff, danach in eine einzige RTF. In dieser Lesefassung stehen offene Punkte oben, darunter die drei neuesten Antworten samt Originalen, am Ende das Tagebuch. Älteres wandert ins Archiv. Die Arbeit beginnt beim Lesen. Antworten kommen gesammelt, Dringendes und Chatfragen sofort.
 
-1. **Fragen zuerst.** Der Chef filtert die neuen Fragen des Nutzers aus dem beantworteten Handoff heraus und beantwortet, was er kann, sofort — im Chat und als Kopie in der Zwischenrufe-Datei, parallel zum Wellenstart. Tiefere Antworten liefern danach die Fachagenten. Fragen, die erst Stunden später beantwortet werden, sind schon wieder vergessen.
-2. **Späte Ideen kommen noch an.** Ein Zwischenruf zu einem noch nicht gestarteten Auftrag kommt als Nachtrag in dessen Auftragsdatei; einer zu einem laufenden Auftrag wird ein Folgeauftrag.
-3. **Kleines wird gebündelt.** Ab drei bis fünf kleinen Wünschen übernimmt sie ein Agent zusammen, auch mehrmals je Welle; große Themen bekommen einen eigenen. Gegen Wellenende sammelt der Chef für die nächste Welle.
-4. **Jede neue Anfrage trägt einen Stempel.** Jede erste Antwort beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus der Systemuhr; so sieht der Nutzer, wann die Arbeit begann, und kann seine Anfragen zählen.
+**Kleiner Textvergleich.** Astra und Sol spielten jeweils zehn eigene Szenarien mit der alten und der überarbeiteten Anleitung gedanklich durch. Pro Fall gab es je 0–2 Punkte für Richtigkeit und Eindeutigkeit. Die Ergebnisse von 40 möglichen Punkten waren **Astra 26 → 40** und **Sol 22 → 37**. Diese kleine interne Stichprobe misst die Auslegung der Anleitung. Die Abläufe wurden dafür nicht in einer App ausgeführt.
 
 ## Ansehen statt Schritt für Schritt testen
 
@@ -32,16 +28,15 @@ scripts/review-video.sh examples/visual-review/list.de.json examples/visual-revi
 
 ## Dynamische Wellen und blinde Abnahme
 
-Mehr Agenten sind ein messbarer Erprobungswunsch. Vor jedem Start prüfen Chef oder Integrator echte Hostplätze, freien Dateibesitz und aktuelle Last-/Speicher-/Swapwerte. Nur vollständig freie Gates erlauben einen weiteren Arbeiter; ein Bau gleichzeitig bleibt. Tag-/Nachtbudgets sind keine Hostplätze, ein Zeitlimit gibt keinen Start frei.
+Vor jedem Start prüft die Leitung freie Plätze, Dateizuständigkeiten und aktuelle Last-, Speicher- und Swapwerte. Nur ein Build läuft zur selben Zeit.
 
-Pflichtprüfer beginnen mit Nutzersoll und festgelegtem Kandidaten in frischem Kontext. Sie erhalten Fixberichte erst nach ihrem eigenen Erstbefund. Fehler, Fehlalarme und Messlücken werden getrennt geführt; fehlende Pflichtprüfung sperrt den Fertigabschluss. Siehe [WV-14 und WV-15](references/wave-execution.de.md). Das ist ein prüfbarer Ablauf, keine Zusage von Token-, Quoten- oder Kostenersparnis.
+Pflichtprüfer beginnen mit Nutzersoll und festgelegtem Kandidaten in frischem Kontext. Sie erhalten Fixberichte erst nach ihrem eigenen Erstbefund. Fehler, Fehlalarme und Messlücken werden getrennt geführt; fehlende Pflichtprüfung sperrt den Fertigabschluss. Siehe [WV-14 und WV-15](references/wave-execution.de.md).
 
-## Lange Sitzungen: kompaktieren, wecken, Fußzeile im Blick
+## Lange Sitzungen
 
 - **Kompaktieren statt neu starten.** Eine Sitzung kann viele Wellen tragen. Vor `/compact` den Agenten fragen, was man danach eingibt; er schreibt einen Fortsetzungsblock in eine Datei und gibt dir einen Satz zum Einfügen.
-- **Einmaliger Cron-Wecker etwa alle 50 Minuten** mit kurzem Lagebericht hält den Stunden-Cache warm, solange er rechtzeitig läuft, und sagt dir, wann der Agent deine gespeicherten Zwischenrufe als Nächstes liest.
+- **Lageberichte** lassen sich mit Freigabe planen. Speichern weckt niemanden.
 - **Blinde Gegenprüfung:** Ein frischer Prüfer, am besten ein anderes Modell, bekommt nur das Nutzersoll und den festgelegten Commit, nie die Fix-Erklärung; jeder Befund wird mit einem roten Test bewiesen, bevor er behoben wird.
-- **Statuszeile als Cockpit:** Kontext, Fünf-Stunden- und Wochenverbrauch, das Limit des zweiten Anbieters und die Sitzungskosten bleiben in der Fußzeile des Terminals sichtbar (zum Beispiel in cmux).
 - **Optionaler [Context Mode](references/context-mode.de.md)** hält große Protokolle und Testausgaben aus dem Gespräch heraus.
 
 Details: [Claude-Code-Adapter](references/claude-code.de.md) (CLA-05 bis CLA-07), [Wellenausführung](references/wave-execution.de.md) (WV-14 bis WV-16).
@@ -76,8 +71,6 @@ Wähle genau ein Paket aus `docs/language-matrix.json`. Kopiere dessen `entry` a
 | `full-en` | `variants/full/SKILL.md` | `warm-handoff-full` | `$warm-handoff-full` | `/warm-handoff-full` |
 | `full-de` | `variants/full-de/SKILL.md` | `warm-handoff-full-de` | `$warm-handoff-full-de` | `/warm-handoff-full-de` |
 
-Schalte vor längeren Sitzungen in den Systemeinstellungen → Schreibtisch & Dock → Fenster „Fenster beim Beenden einer App schließen“ aus, damit TextEdit offene Handoffs und Tabs nach einem Neustart wiederherstellt (Details: `references/rtf-macos.de.md`).
-
 Kopiere nicht das gesamte Repository. Historische Belege, persönliche Helfer, Reviewartefakte, Tests und Dateien wie `docs/.sol-err`, `scripts/codex-limit.sh` oder `scripts/skills-uebersicht.sh` gehören nicht in ein aktives Paket. Das Paketmanifest enthält nur den gewählten Einstieg, dessen revisionsgleiche lokale Referenzen, die Renderer-, Prüf- und Antwortskripte und die passende Projektvereinbarung. Die Installation ändert keine globalen Einstellungen oder Projektanweisungsdateien.
 
 RTF benötigt macOS, Bash, Python ab 3.9 und `textutil`. Für Zwischenrufe kommt TextEdit hinzu.
@@ -86,12 +79,12 @@ Erzeuge angeforderte Handoff-RTFs ausschließlich mit `scripts/handoff-rtf.sh`, 
 
 Pro Welle gibt es **eine beschreibbare RTF** für Zwischenrufe und Antworten. Diktiere oben ins leere goldene `>>> ` und sichere mit Cmd-S. Darunter stehen dein Wortlaut und die Antwort, das Neueste zuerst. Auch Ergänzungen an älteren Stellen werden gelesen.
 
-Verwende [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) mit `neu DATEI.rtf`, `lesen`, `zeigen`, `antworten` und `pruefen`. Laufende `.md` weiterführen oder mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Das Original bleibt erhalten. Bei Exit 3 Ursache klären und erneut lesen. Siehe HF-07 im [Handoff-Format](references/handoff-format.de.md). Optional für Claude Code: [zwei Hooks](templates/hooks/README.de.md), die Ungelesenes vorlegen und an Offenes erinnern.
+Verwende [`scripts/zwischenrufe.sh`](scripts/zwischenrufe.sh) mit `neu DATEI.rtf`, `lesen`, `zeigen`, `antworten` und `pruefen`. Ältere Markdown-Dateien mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Das Original bleibt erhalten. Bei Exit 3 Ursache klären und erneut lesen. Siehe HF-07 im [Handoff-Format](references/handoff-format.de.md). Die [optionalen Hooks für Claude Code](templates/hooks/README.de.md) zeigen Ungelesenes und erinnern, ohne den Abschluss zu blockieren. Setze `ZWISCHENRUFE_DATEI` auf die aktive RTF. Sonst listet der Hook bei mehreren Treffern im 48-Stunden-Fenster vor der jüngsten Speicherung die Pfade auf.
 
 Cmd-S gibt gespeicherte Eingaben innerhalb bestehender Autorisierung frei. Neue Handoffs entstehen direkt in `<projekt>/handoff-archiv/` und bleiben dort; die Zwischenrufe-Datei liegt im Projektstamm. Führe die Tests unten aus dem Repository-Checkout aus; installierte Pakete enthalten keine Tests.
 
 ```sh
-scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt
+scripts/handoff-rtf.sh /projekt/handoff-archiv/_handoff-DEMO-a.md /projekt/handoff-archiv/_handoff-DEMO-a.rtf --project-root /projekt
 python3 -m unittest discover -s tests -v
 ```
 
@@ -177,7 +170,7 @@ Lies die geltenden AGENTS.md-Dateien und das vollständige gespeicherte Handoff 
 - [Modellrouting](references/model-routing.de.md)
 - [Beleggrenzen](references/evidence-scope.de.md)
 
-Plattform- und Cacheaussagen sind in den Adaptern und der Modellrouting-Referenz datiert und belegt. API-Spezifikationen, wirksame Hostgrenzen und gemessene Sitzungswerte bleiben getrennt.
+API-Spezifikationen, wirksame Hostgrenzen und gemessene Sitzungswerte bleiben getrennt.
 
 ## Danksagung und Lizenz
 

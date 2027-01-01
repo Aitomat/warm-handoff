@@ -1,13 +1,8 @@
 #!/usr/bin/env python3
 """handoff-pruefen.py — mechanische Kopf-, Kennungs- und Abschnittsprüfung eines Handoffs.
 
-Warum es das gibt (Website-Sessions 02.10.2026): Handoff r war eine Kopie von q,
-in der nur Zeile 1 und eine Tabellenzeile ersetzt wurden. Titel „(q)“, der
-Bearbeitungshinweis „Antworten bitte im … -q.rtf“ und „q ersetzt p“ blieben
-stehen; Yasin hätte seine Antworten in die falsche Datei geschrieben. Der
-Renderer tauscht nur die Pfadzeile und prüft den Rest nicht. Außerdem fehlte in
-o, p, q und r die Kopierzeile, und o trug „SAMMLUNG FÜRS …“ statt des Banners,
-das sammlung-pruefen.sh sucht.
+Eine kopierte Revision kann in Titel und Bearbeitungshinweisen noch auf
+die alte Antwortdatei zeigen. Der Renderer ersetzt nur die Pfadzeile.
 
 Aufruf:
   handoff-pruefen.py <handoff.md> [--rtf <zwilling.rtf>] [--jetzt "TT.MM.JJJJ, HH:MM"]
@@ -51,7 +46,7 @@ ABSCHNITTE = [
 
 
 def kennung_aus_name(pfad):
-    """`_handoff-aitomat-shop-2026-10-02-r.md` → `r`; `…-2026-10-01-ck` → `ck`."""
+    """`_handoff-DEMO-SHOP-2026-10-02-r.md` → `r`; `…-2026-10-01-ck` → `ck`."""
     treffer = re.search(r'\d{4}-\d{2}-\d{2}-([' + BUCHSTABE + r']+)$', pfad.stem)
     return treffer.group(1) if treffer else None
 

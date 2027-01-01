@@ -11,7 +11,10 @@
 #   zwischenrufe.sh kuerzen   DATEI.rtf [--behalte N] [--sofort]   nur vollständige Paare (N=3)
 #   zwischenrufe.sh pruefen   DATEI              Exit 0 = alles gelesen und beantwortet
 # WARM_HANDOFF_ARCHIVE_MINUTES: Schonfrist in Minuten (Vorgabe 0, --sofort ignoriert sie)
-# DATEI: .rtf (neueste oben) oder .md (bisheriger Ablauf)
+# Für neue Wellen nur RTF, neueste oben. Markdown bleibt für alte Aufrufer und umstellen.
+# Bei jedem regulären Aufwachen lesen und Aufträge einordnen. Antworten bei 5–10 Punkten,
+# Themenwechsel oder Abschluss. Dringendes sofort. Exit 5 ist beim Sammeln normal.
+# --offen erst nach der nächsten Nutzereingabe abgleichen, Chatantworten mit --erledigt.
 # Exit: 0 gut · 2 Aufruf/Datei falsch · 3 Antwort oder Kürzung blockiert (Neues, nicht gelesen, Editor unklar)
 #       pruefen: 4 ungelesen · 5 gelesen, aber unbeantwortet · 6 Marke oder Feld fehlt
 # ZEITMARKE im Antworttext wird durch die Uhrzeit ersetzt.
@@ -186,6 +189,7 @@ field = Paragraph('>>> ')
 input_rows = [field, blank, blank]
 header_size = 4 + len(input_rows)
 shortening = action in ('kompakt', 'kuerzen')
+closed = set()  # Erledigte erste Zeilen bleiben auch nach dem Archivieren gesperrt.
 
 
 def abort(message, code=3):
@@ -252,7 +256,7 @@ def publish(rows, gold, diary, pending='', previous=None, moving=None):
                 formats[i]['visible'] = row.text
     info = dict(gold=sorted(gold), links={i:r.links for i,r in enumerate(rows) if r.links},
                 formats=formats, header_size=header_size, diary=diary.state(),
-                pending=pending, digest=hashlib.sha256(md).hexdigest())
+                pending=pending, closed=sorted(closed), digest=hashlib.sha256(md).hexdigest())
     check_path()
     if previous is None:
         publish_new(path, data, mode=0o644)
@@ -406,7 +410,7 @@ def first_line(item):
     return row.markdown if row.markdown is not None else row.text
 
 
-def reminders(remaining, diary):
+def reminders(old, remaining, diary, answer):
     diary_file = None
     updated = None
     done = set()
@@ -424,8 +428,30 @@ def reminders(remaining, diary):
         else:
             abort('Ungültige Option oder Datei: '+option+' '+value, 2)
     items = [item for i, item in remaining.items() if i not in done]
+    for i, item in saved_items(old).items():
+        if i not in remaining or i in done:
+            closed.add(first_line(item))
     if updated is not None:
-        missing = Counter(map(first_line, items)) - Counter(map(first_line, updated))
+        before = Counter(map(first_line, items))
+        after = Counter(map(first_line, updated))
+        # Gleiche Anfänge mit verschiedenen Details sind zulässig. Keine
+        # zusätzliche Kopie eines bereits beantworteten Punkts übernehmen.
+        added = after - before
+        # Nur exakte Doppelungen erkennen. Diesen Fall fangen
+        # wir schon vor dem Sichern ab, ohne Fragen im Fließtext zu erraten.
+        new_questions = {line.strip() for line in answer.splitlines() if line.rstrip().endswith('?')}
+        if new_questions.intersection(added):
+            abort('Stelle neue Fragen zuerst unten. Prüfe --offen nach der nächsten Nutzereingabe.')
+        # Bei gleichen Titeln trennt erst der Zusatz den noch offenen
+        # Punkt vom erledigten. Ein Tausch würde den offenen Text verlieren.
+        def overlaps(entries):
+            return Counter((first_line(item), tuple(item[1][1:]))
+                           for item in entries if first_line(item) in closed)
+
+        stale = {title for title, details in overlaps(updated) - overlaps(items)}
+        if stale:
+            abort('Bereits erledigt. Prüfe --offen vor dem Speichern:\n' + '\n'.join(sorted(stale)))
+        missing = before - after
         if missing:
             abort('Offene Punkte fehlen in --offen. Ergänzen oder mit --erledigt entfernen:\n'
                   + '\n'.join(missing.elements()))
@@ -576,6 +602,7 @@ def run():
     if not source.exists() or not metadata.exists():
         abort('Zustand fehlt. RTF und Zustandsordner prüfen.')
     original, gold, pending, previous_header, info = load()
+    closed.update(info.get('closed', []))
     try:
         snapshot = read_saved(data, original)
         diary = Diary(**info.get('diary', {}))
@@ -630,7 +657,7 @@ def run():
     answer = (Path(temp)/'antwort').read_text().replace('ZEITMARKE', now)
     if not answer.strip():
         abort('Antwort ist leer.', 2)
-    rows = head(old[2].text)+reminders(remaining, diary)
+    rows = head(old[2].text)+reminders(old, remaining, diary, answer)
     # Validate the list before even asking the editor to save or close.
     if check_editor(action, path, root, Path(temp)):
         raise SystemExit(3)

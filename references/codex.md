@@ -1,54 +1,28 @@
 # Codex Adapter
 
 <!-- rule:CDX-01 -->
-## Instruction and tool discovery
-
-Read the applicable `AGENTS.md` files and the user's current instructions before acting. Inspect the tools, skills, apps, filesystem permissions, approval policy, and agent slots actually exposed in this session. Do not assume a shell, browser, subagent count, writable path, network access, or approval state from another Codex host.
-
-Invoke this skill as `$warm-handoff` where the host supports named skills. The compact skill stays provider-neutral; this file maps it to Codex.
+## Session
+Read applicable `AGENTS.md` and current instructions. Check actual tools, apps, skills (`$warm-handoff` where supported), file grants, approvals, network and slots on this host.
 
 <!-- rule:CDX-02 -->
-## Permissions and durable work
-
-Use the narrowest available tool that completes the action. Read-only inspection and reversible work normally proceed inside the authorized task. Honor explicit file ownership. Ask for or use approval only when the host requires it for an action that is authorized and necessary. Never treat a handoff as permission to publish, install globally, control UI, contact people, or perform destructive work.
-
-Write required plans and reports before claiming completion. Verify persisted files by rereading or hashing them when installation or exact preservation matters.
-
-For every RTF handoff, invoke `scripts/handoff-rtf.sh SOURCE NEW_OUTPUT` from the skill directory; follow [RTF safety](rtf-macos.md). Never generate the final RTF directly with `textutil`: it is only a reader/verification tool in this workflow.
+## Scope
+Use the narrowest suitable tool. Proceed with authorized reads and reversible work on owned paths. Seek host approval only for necessary authorized actions. Installation, publication, UI control, contact and destructive actions require authority. Save plans and reports. Reread or hash files for installation or exact preservation. Follow [RTF safety](rtf-macos.md).
 
 <!-- rule:CDX-03 -->
-## Agents and guardian mode
-
-Delegate only when the user, project rules, or active workflow calls for agents. Check real slot availability first. Give each worker a short self-contained brief, exclusive paths, acceptance criteria, and delivery path. Let automatic completion delivery carry routine results.
-
-When a project opts into guardian mode, route substantive research, analysis, implementation, QA, visual inspection, reports, and handoff writing through guardians and workers. The main session performs concise coordination, necessary decisions, and batched acceptance without parallel detail duplication. Do not request status before 25 minutes unless blocked. If no slot is available, report or queue the work; do not silently perform a duplicate copy in the main session.
+## Delegation
+Only when authorized and requested by user, project or workflow. Follow WV-03. Check slots. Use short self-contained briefs and automatic completion delivery. Queue or report when full to avoid duplicate work.
 
 <!-- rule:CDX-04 -->
-## Models, context, and telemetry
-
-Treat model availability, context capacity, reasoning controls, caching, quotas, and cost displays as changeable host facts. Use [model routing](model-routing.md). A published OpenAI API context window does not prove the effective limit of the current Codex client. If the host exposes no effective limit or session telemetry, say it is unknown; do not insert remembered numbers.
-
-Verified 2026-09-11 against official OpenAI documentation: the public API model pages list GPT-6 Astra and GPT-5.6 Sol with 1,050,000-token context windows. This is API specification only. OpenAI's prompt-caching guide describes API caching, not a guarantee about a Codex subscription session.
-
-Sources: [GPT-6 Astra](https://developers.openai.com/api/docs/models/gpt-6-astra), [GPT-5.6 Sol](https://developers.openai.com/api/docs/models/gpt-5.6-sol), [Prompt caching](https://developers.openai.com/api/docs/guides/prompt-caching).
+## Measurement
+Check model, effort, context and cache per [routing](model-routing.md). Missing host telemetry stays unknown even with published API figures.
 
 <!-- rule:CDX-05 -->
-## Hard rules for a Codex lead
-
-A Codex lead session tends to skip these. Each one is a gate, not advice; a handoff that misses one is not finished.
-
-- [ ] Every timestamp comes from `date` at the moment of writing, never from an estimate.
-- [ ] First line of every handoff, report, and interjections file: its own absolute path; second line: the as-of time from `date`.
-- [ ] The new handoff is created directly in the project's archive folder and never moved; an answered handoff is never overwritten.
-- [ ] Exactly one inbox: the handoff footer until wave start, then one editable interjections RTF per wave (HF-07) until the next handoff.
-- [ ] Before writing, open [handoff format](handoff-format.md) in full; "I know the format" does not count.
-- [ ] Read the predecessor unfiltered, first line to last — no truncation, no grep for answer markers only.
-- [ ] Bundle at wave end: build, install, commit and push within the authorization, write and open the handoff in one pass; outstanding reports go under "Running and pending".
-- [ ] Use `scripts/handoff-rtf.sh` for handoff RTFs and `scripts/zwischenrufe.sh` for interjections (RT-07).
+## Lead checklist
+- [ ] Verify `date` stamps, path and as-of line.
+- [ ] Read [format](handoff-format.md) and predecessor in full. Preserve answered files. Check new archive revision and HF-06/09.
+- [ ] One inbox per HF-07. Use `scripts/zwischenrufe.sh` and `scripts/handoff-rtf.sh` for their respective documents.
+- [ ] Check WV-12 and WV-21 within the authorized scope. List outstanding reports without waiting.
 
 <!-- rule:CDX-06 -->
-## Chained-run preflight
-
-For chains, apply [WV-19](wave-execution.md). Put every required foreign repository and writable directory in the brief AND the actual host file grants; a path named in a prompt is not a permission. Check directories, declared base/branch, tools and access in a read-only dry-run under the worker's real permissions. Record unavailable checks explicitly.
-
-Verify that the chain starter survives loss of the workflow coordinator using a permitted probe; no worker start follows from loading this adapter. Use current run/job/attempt evidence for `⛔ Kette tot` and the >15-minute successor check. If process inspection is unavailable, retain unknown state and escalate to the lead; never infer death, duplicate a writer, or restart solely from elapsed time. Preserve existing scripts while they are running; deliver candidates and let the authorized lead accept and activate them.
+## Chains
+Follow [WV-19](wave-execution.md). Include foreign paths in real grants and briefs. Check access and coordinator independence with an authorized probe. Report unavailable checks and unknown process state to the lead. Never duplicate writers. Deliver candidates alongside running scripts for activation by the authorized lead.

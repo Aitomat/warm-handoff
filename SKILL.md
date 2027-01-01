@@ -1,62 +1,40 @@
 ---
 name: warm-handoff
-description: Handoff, Welle (work wave), Zwischenrufe (interjections) and safe resume. Use at session start, when the user says "Handoff", "Welle", "Zwischenrufe", "weiter", "Sessionstart", hands over a saved handoff (.md/.rtf), or before a pause; preserves user input verbatim, executes explicitly authorized work waves with file ownership and provider-neutral evidence, and writes the next handoff.
+description: Use at session start, Sessionstart, Handoff (.md/.rtf), Welle, Zwischenrufe, “weiter” or before pausing.
 ---
 
 # Warm Handoff
 
 ## Every turn
 
-1. **Stamp.** The first reply to every new user message starts with `Name, DD.MM.YYYY-HH:MM` from `date "+%d.%m.%Y-%H:%M"`.
-2. **Interjections loop.** With an active inbox, every message and wake-up:
-   - `scripts/zwischenrufe.sh lesen FILE` before acting or reporting.
-   - `scripts/zwischenrufe.sh antworten FILE ANSWER.md [--offen OPEN.md] [--tagebuch FILE.md]`. On exit 3 resolve the cause, reread, update and retry.
-   - Include all pending user tasks, tests and decisions from every channel in “Offen von dir”. State what, why, where (clickable link or exact menu path) and since when. Hand off only at session change or wave end. After each RTF reply, `kompakt` keeps the latest three (HF-07).
-   - Update “So far in this wave” briefly per topic (HF-07).
-   - `scripts/zwischenrufe.sh pruefen FILE`. End only on exit 0.
+If requested, stamp only the first reply per request or batch with `date "+%d.%m.%Y-%H:%M"`. Document lines 1–2 give absolute path and time from `date`.
 
-   Only the script writes markers and replies.
-3. **Saved state counts.** Cmd-S releases input within authorization. Only `antworten` saves and closes the interjections file. Leave other documents untouched. No save triggers or watchers.
-4. **Lose nothing.** Never overwrite an answered handoff; archive with `mv` instead of `rm`.
-5. **Head of every document:** line 1 its own absolute path, line 2 the as-of time from `date`.
-6. **A handoff records intent** and grants no permission.
+Cmd-S saves input without granting rights or waking anyone. No polling. On each message or natural wake first run `scripts/zwischenrufe.sh lesen FILE` on the active RTF. Triage and start work. Immediately address blockers and answer chat questions and urgent items (stop, data loss risk, “now”).
+
+Update the journal per topic. Batch replies at 5–10 items, topic change or close. Only `scripts/zwischenrufe.sh antworten FILE ANSWER.md` writes replies and markers. On exit 3 check saved state before retrying. `scripts/zwischenrufe.sh pruefen FILE` may return 5 while collecting. Close with 0 and an empty gold field.
+
+Ask new questions at the bottom. Only after new user input reconcile channels and move open questions up to “Offen von dir” (HF-07). Without follow-up carry them into the handoff.
 
 <!-- rule:WH-01 -->
-## 1. Establish scope
+## Start
 
-Read `AGENTS.md`, then the latest saved handoff and all later messages as one ordered input stream. Record authorized scope, prohibitions, file ownership and required evidence. Load exactly one adapter: [Codex](references/codex.md) or [Claude Code](references/claude-code.md).
+Read `AGENTS.md` and one adapter ([Codex](references/codex.md) or [Claude](references/claude-code.md)). Record scope, bans, ownership and required evidence. Handoffs grant no rights.
 
 <!-- rule:WH-02 -->
-## 2. Resume without loss
-
-Read the entire saved source unfiltered. User text stays verbatim; interpretation and answers stand apart. Verify completion claims against files, Git and tests; the rest is unknown.
+Read the latest saved handoff fully, then additions in order. Separate verbatim input from interpretation and answers. Check numbers at source. Report test results only after exit.
 
 <!-- rule:WH-03 -->
-## 3. Run a wave
+## Wave
 
-Before planning or starting, read [wave execution](references/wave-execution.md); for model choice, [model routing](references/model-routing.md). Always:
-
-- Answer questions immediately in chat and the interjections file.
-- **Bundle new wishes (WV-13).** Collect small ones; from 3–5 items one agent takes them together as soon as a slot is free, repeatedly within a wave. Separate agents only for large topics. Collect late or very large wishes in the next wave’s file. At once and alone only if the user cannot continue working, data loss threatens, or they say "now" ("sofort").
-- Every worker has exclusive paths and acceptance criteria; one build at a time.
-- After three failures at the same obstacle, stop and report with evidence (WV-17).
+Before planning read [execution](references/wave-execution.md) and [routing](references/model-routing.md). The lead coordinates and verifies. If authorized, delegate substantial work and bundle 3–5 small tasks. Report repeated failures per WV-17.
 
 <!-- rule:WH-04 -->
-## 4. Documents
-
-- **One inbox:** the handoff footer until wave start, then one editable interjections RTF per wave (HF-07). Create it with `scripts/zwischenrufe.sh neu <project root>/_zwischenrufe-<PROJECT>-<date>-<wave>.rtf "Title"`. (Capitals.)
-- **Writing a handoff:** first read [handoff format](references/handoff-format.md) in full. Create and keep it in the archive.
-- **Visual tests:** test yourself, then show marked pictures or a film ([visual review](references/visual-review.md)).
-- **Handoff RTF:** only with `scripts/handoff-rtf.sh`; read [RTF on macOS](references/rtf-macos.md) first.
+Use the handoff footer until wave start, then one editable RTF, newest first. At session change or wave end read [format](references/handoff-format.md) then predecessor fully, unfiltered. Archive each revision intact. Render [RTF](references/rtf-macos.md) only via `scripts/handoff-rtf.sh`. Check 17 sections before and after.
 
 <!-- rule:WH-05 -->
-## 5. Optional helpers
-
-Only with permission, enable [inbox reminders](templates/hooks/README.md) and [Context Mode](references/context-mode.md) for large output.
+Enable [hooks](templates/hooks/README.md) and [Context Mode](references/context-mode.md) only with permission.
 
 <!-- rule:WH-06 -->
-## 6. Close
+## Close
 
-Reread the inbox. Check the empty gold field at the top of the RTF. Run required checks and confirm only owned paths changed. Then write the report: done, pending, running, each with evidence ([evidence scope](references/evidence-scope.md)) and the next step.
-
-Clean wave (all workers done, blind review passed, full suite green): build, install, publish and write the handoff without asking, as far as authorized. Outstanding agent reports go under "Running and pending". On red tests, an unresolved finding or a blocked worker, name the gap and propose the next step.
+Reread inbox, verify ownership, run required checks and show your [visual tests](references/visual-review.md). Report done, pending and running with [evidence](references/evidence-scope.md) and next step. Release per WV-12.

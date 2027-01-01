@@ -161,7 +161,9 @@ script='''))
         vorher = self.alt.read_bytes()
         lauf = self.ruf("umstellen", str(ziel), "Weiter")
         self.assertEqual(lauf.returncode, 0, lauf.stderr)
+        bestand = ziel.read_bytes()
         self.assertEqual(self.ruf("umstellen", str(ziel)).returncode, 2)
+        self.assertEqual(ziel.read_bytes(), bestand)
         self.assertEqual(vorher, self.alt.read_bytes())
         self.datei = ziel
         text = self.text()
@@ -242,14 +244,101 @@ script='''))
         self.assertIn("Mein Text", self.text())
         self.assertEqual(self.ruf("pruefen").returncode, 0)
 
-    def test_hook_waehlt_neueste_datei(self):
+    def test_hook_nur_aktive_rtf(self):
         self.neu()
         self.ersetze(">>> ", ">>> RTFneu")
         self.alt.write_text(MARKE+"\n>>> MDneu")
-        for i, (newer, expected) in enumerate([(self.datei, "RTFneu"), (self.alt, "MDneu")]):
-            os.utime(newer, (time.time()+10+i,)*2)
-            result = subprocess.check_output(["python3", HOOK, "prompt"], env=self.env, input=b"{}")
-            self.assertIn(expected, json.loads(result)["hookSpecificOutput"]["additionalContext"])
+        andere = self.projekt / "_zwischenrufe-andere.rtf"
+        andere.write_bytes(self.datei.read_bytes())
+        for pfad in ("", str(self.alt), str(self.datei)):
+            env = dict(self.env, ZWISCHENRUFE_DATEI=pfad)
+            result = subprocess.check_output(["python3", HOOK, "prompt"], env=env, input=b"{}")
+            text = json.loads(result)["hookSpecificOutput"]["additionalContext"]
+            self.assertNotIn("MDneu", text)
+            self.assertEqual("RTFneu" in text, pfad == str(self.datei))
+
+    def test_sammeln_bis_fuenf(self):
+        self.neu()
+        for i in range(1, 6):
+            self.ersetze(">>> ", f">>> Punkt {i} ")
+            vorher = self.datei.read_bytes()
+            for _ in range(2):
+                gelesen = self.ruf("lesen").stdout
+                for j in range(1, i+1):
+                    self.assertEqual(gelesen.count(f"Punkt {j}"), 1)
+            self.assertEqual(self.ruf("pruefen").returncode, 5)
+            self.assertEqual(self.datei.read_bytes(), vorher)
+        self.antwort("Alle fünf bearbeitet.")
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        text = self.text()
+        self.assertEqual(text.count("Antwort · "), 1)
+        self.assertEqual(text.count("Punkt "), 5)
+
+    def test_erneut_lesen_nach_nachtrag(self):
+        self.neu()
+        self.ersetze(">>> ", ">>> Erstes Thema")
+        self.ruf("lesen")
+        self.ersetze("Erstes Thema", r"Erstes Thema\par Zweites Thema")
+        original = self.datei.read_bytes()
+        self.assertEqual(self.antworte("Nur eins").returncode, 3)
+        self.assertEqual(self.datei.read_bytes(), original)
+        self.assertIn("Zweites Thema", self.ruf("lesen").stdout)
+        self.antwort("Beide Themen")
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        text = self.text()
+        self.assertEqual(text.count("Antwort · "), 1)
+        self.assertIn("Erstes Thema\nZweites Thema", text)
+
+    def test_frage_erst_unten_bis_nutzer_schreibt(self):
+        self.neu()
+        feld = self.root / "frage.md"
+        feld.write_text("Welche Farbe?")
+        vorher = self.datei.read_bytes()
+        self.assertEqual(self.ruf("antworten", "-", "--offen", feld,
+                                  stdin="Zum Export\nWelche Farbe?").returncode, 3)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.antwort("Welche Farbe?")
+        self.ruf("lesen")
+        self.assertNotIn("Offen von dir", self.text())
+        self.ersetze(">>> ", ">>> Neues Thema")
+        self.assertIn("Neues Thema", self.ruf("lesen").stdout)
+        self.assertEqual(self.offen("Welche Farbe?").returncode, 0)
+        text = self.text()
+        self.assertLess(text.index("Offen von dir"), text.index("Dein Zwischenruf"))
+        self.assertEqual(text.count(">>>Userantwort:"), 1)
+
+    def test_frage_ohne_folgeeingabe_ins_handoff(self):
+        self.neu()
+        self.antwort("Welche Farbe?")
+        self.assertEqual(self.ruf("pruefen").returncode, 0)
+        self.assertNotIn("Offen von dir", self.text())
+        frage, = [z for z in self.text().splitlines() if z.endswith("?")]
+        # Die offene Frage geht in den Entwurf.
+        md = self.root / "_handoff-test.md"
+        md.write_text(f"## Entscheidungen und Fragen\n{frage}\n>>>Userantwort:\n")
+        renderer = Path(__file__).resolve().parents[1] / "scripts/handoff-rtf.sh"
+        subprocess.run(["bash", renderer, md], check=True, env=self.env, capture_output=True)
+        text = subprocess.check_output(["textutil", "-convert", "txt", "-stdout",
+                                        md.with_suffix(".rtf")], text=True)
+        self.assertEqual(text.count("Welche Farbe?"), 1)
+        self.assertIn("Welche Farbe?\n>>>Userantwort:", text)
+
+    def test_veraltete_liste_nach_feld_und_chat(self):
+        self.neu()
+        liste = "Farbe?\nOrt?\nZeit?"
+        self.assertEqual(self.offen(liste).returncode, 0)
+        self.ersetze("Userantwort: ", "Userantwort: Blau")
+        self.ruf("lesen")
+        vorher = self.datei.read_bytes()
+        for alt in (liste, "Ort?\nZeit?"):
+            self.assertEqual(self.offen(alt, "--erledigt", "Ort").returncode, 3)
+            self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertEqual(self.offen("Zeit?", "--erledigt", "Ort").returncode, 0)
+        self.assertIn("Userantwort: Blau", self.text())
+        self.assertEqual(self.ruf("kompakt", "--behalte", "0").returncode, 0)
+        for alt in ("Farbe?", "Ort?"):
+            self.assertEqual(self.offen("Zeit?\n"+alt).returncode, 3)
+        self.assertEqual(self.offen("Zeit?\nNeue Farbe?").returncode, 0)
 
     def test_aenderung_waehrend_der_rueckpruefung(self):
         self.neu()
@@ -556,6 +645,17 @@ fi
         self.assertEqual(self.offen("Test\n  A\nTest\n  B").returncode, 0)
         self.assertEqual(self.offen("Test\n  B").returncode, 3)
         self.assertEqual(self.offen("Test\n  B", "--erledigt", "Test").returncode, 3)
+
+    def test_erledigt_mit_gleichem_titel_vertauscht_keine_details(self):
+        self.neu()
+        self.assertEqual(self.offen("Test\n  A\nTest\n  B").returncode, 0)
+        self.ersetze("Userantwort: ", "Userantwort: Fertig")
+        self.ruf("lesen")
+        vorher = self.datei.read_bytes()
+        self.assertEqual(self.offen("Test\n  A").returncode, 3)
+        self.assertEqual(self.datei.read_bytes(), vorher)
+        self.assertEqual(self.offen("Test\n  B").returncode, 0)
+        self.assertIn("Test\nB\n>>>Userantwort: ", self.text())
 
     def test_offen_altzustand_und_bewusstes_ersetzen(self):
         self.neu()

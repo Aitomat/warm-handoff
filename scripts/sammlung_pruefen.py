@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """HF-08-Abgleich neuer gespeicherter Eingaben; eine Heuristik, kein Vollbeweis.
 
-Seit W97 (Yasin, 06.10.2026, T34): Antworten in den Antwortfeldern des Vorgängers
+Antworten in den Antwortfeldern des Vorgängers
 werden NICHT wörtlich übernommen, nur verwiesen („was ich daraus gemacht habe“).
 Wörtlich verlangt wird nur der Sammlungsfuß des Vorgängers."""
 from pathlib import Path
@@ -72,7 +72,7 @@ def klartext(pfad):
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     if not 1 <= len(args) <= 2:
-        print('Aufruf: sammlung-pruefen.sh <neues-handoff.md> [direkter-vorgänger.md|.rtf]', file=sys.stderr)
+        print('Aufruf: sammlung-pruefen.sh <neues-handoff.md|.rtf> [direkter-vorgänger.md|.rtf]', file=sys.stderr)
         return 2
     neu = Path(args[0]).expanduser().resolve()
     try:
@@ -80,13 +80,17 @@ def main(argv=None):
         if len(args) == 2:
             alt = Path(args[1]).expanduser().resolve(strict=True)
         else:
-            kandidaten = [p for p in neu.parent.glob('_handoff-*.md') if p.resolve() != neu]
+            # Nach dem Aufräumen kann allein die beantwortete RTF übrig sein.
+            kandidaten = [p for p in neu.parent.glob('_handoff-*')
+                          if p.suffix in ('.md', '.rtf') and p.stem != neu.stem
+                          and p.is_file() and not p.is_symlink() and p.resolve() != neu]
             if not kandidaten:
                 print('Keine Vorgänger-Handoffs gefunden — nichts zu prüfen.')
                 return 0
             alt = max(kandidaten, key=lambda p: p.stat().st_mtime_ns)
-            if alt.with_suffix('.rtf').is_file():
-                alt = alt.with_suffix('.rtf')
+            rtf = alt.with_suffix('.rtf')
+            if rtf.is_file() and not rtf.is_symlink() and rtf.resolve() != neu:
+                alt = rtf
         print(f'── Vorgänger: {alt}')
         antworten, eingaben = neue_eingaben(klartext(alt))
         fehlt = [original for original, kern in eingaben if kern not in neu_text]

@@ -3,14 +3,14 @@
 <!-- rule:RT-01 -->
 ## Sichere Erzeugung
 
-RTF ist ein optionaler editierbarer Zwilling eines vom Agenten geschriebenen Markdown-Handoffs. Er benötigt macOS, Python 3, Bash und `textutil`.
+RTF ist der editierbare Zwilling eines vom Agenten geschriebenen Markdown-Handoffs. Er benötigt macOS, Python 3, Bash und `textutil`.
 
 Erzeuge angeforderte Handoff-RTFs ausschließlich über `scripts/handoff-rtf.sh`, aus dem Repository oder installierten Skillverzeichnis mit absoluten Quell-/Zielpfaden. Baue RTF nicht von Hand nach und rufe `render_rtf.py` nicht direkt auf; `textutil` dient nur dem Lesen und Prüfen.
 
 Dateiname: `<projekt>/handoff-archiv/_handoff-<PROJEKT>-<datum>-<kennung>.md` und `.rtf`, Ordner mit `mkdir -p` anlegen (HF-04). Projektname GROSS.
 
 ```sh
-scripts/handoff-rtf.sh /projekt/docs/handoff.md /projekt/handoff.rtf --project-root /projekt
+scripts/handoff-rtf.sh /projekt/handoff-archiv/_handoff-DEMO-2027-01-01-a.md /projekt/handoff-archiv/_handoff-DEMO-2027-01-01-a.rtf --project-root /projekt
 ```
 
 Der Ausgabepfad muss neu sein. Der Renderer verweigert bestehende Dateien und Symlinks, schreibt über eine temporäre Datei, prüft Klartext und Hyperlinkfelder und veröffentlicht exklusiv. Relative Links werden gegen `--project-root`, sonst die nächste `.git`-Markierung, sonst das Markdown-Verzeichnis aufgelöst. Ausdrückliche fehlende Markdownlinks und lokale Pfade schlagen fehl, statt tote Links zu werden.
@@ -18,7 +18,7 @@ Der Ausgabepfad muss neu sein. Der Renderer verweigert bestehende Dateien und Sy
 <!-- rule:RT-02 -->
 ## Wörtliche Eingänge und Links
 
-Umschließe erhaltenen Nutzertext mit `<!-- user-original:start -->` und `<!-- user-original:end -->`. Sein sichtbarer Text bleibt wörtlich. Markdownlinks, unterstützte Dokumentmarker, URLs, Pfade in Inline-Code und echte absolute Pfade bleiben Linkkandidaten. Schrägstrich-Komposita wie `Root-/Arbeiterverbrauch` oder `Token-/Kosten-Telemetrie` sind Fließtext und dürfen nicht als Wurzelpfade gelesen werden.
+Umschließe erhaltenen Nutzertext mit `<!-- user-original:start -->` und `<!-- user-original:end -->`. Sein sichtbarer Text bleibt wörtlich. Markdownlinks, unterstützte Dokumentmarker, URLs, Pfade in Inline-Code und echte absolute Pfade bleiben Linkkandidaten. Schrägstrich-Komposita wie `Root-/Arbeiterverbrauch` oder `Eingabe-/Ausgabedateien` sind Fließtext und dürfen nicht als Wurzelpfade gelesen werden.
 
 Agententext setzt `**fett**` als Fettdruck; Markdown-Tabellen werden als beschriftete Zeilen mit umbrechenden Zellen ausgegeben. Nutzeroriginale, Antwortfelder und Code bleiben wörtlich.
 
@@ -41,7 +41,7 @@ Antwortklasse trägt 18 px Schrift und den goldenen Hintergrund, Agententext
 keinen.
 
 <!-- rule:RT-03b -->
-## Schwarz auf Gold, 18 pt, für Text hinter `>>>` (Beleg W58-E1, 13.09.2026)
+## Schwarz auf Gold, 18 pt, für Text hinter `>>>`
 
 Tippen oder Einfügen (Cmd-V) am Ende eines goldenen Antwortabsatzes muss
 schwarze Schrift auf Gold in 18 pt bleiben. Cocoa färbt nur auf Zeichenebene,
@@ -56,12 +56,6 @@ mitgelieferten Renderer, keine Erlaubnis für einen anderen Erzeugungsweg:
 - `RESET = \plain\f0\cf2` — `\cb0` wird als Schwarz gelesen statt als „kein
   Hintergrund"; `\plain` ist deshalb der einzige saubere Reset;
 - Antwortabsätze werden als `RESET + \fs36 + GOLD` geschrieben; `\fs36` = 18 pt.
-
-Beleg W58-E1: Testdatei per osascript in TextEdit geöffnet, Cursor ans
-Dokumentende, `keystroke "Test 123"`, gespeichert — das RTF am Einfügepunkt
-lautet `\fs36 \cf0 \cb2 >>> … Test 123`, dabei `\cb2` das Gold
-`\red255\green231\blue153` und `\cf0` auto/schwarz; `textutil -convert txt`
-liefert den Text vollständig.
 
 <!-- rule:RT-04 -->
 ## Drei Belegbereiche
@@ -92,36 +86,11 @@ mit, statt ihn zu suchen; wird ein Dokument verschoben, zieht die Zeile mit. Aus
 demselben Grund stehen Pfade in Antworten immer vollständig ab der Wurzel.
 
 <!-- rule:RT-06 -->
-## Geöffnete Dokumente nach dem Ändern schließen und neu öffnen
+## Im Hintergrund öffnen
 
 Handoffs offen lassen und nur den gespeicherten Stand lesen. Für Zwischenrufe übernimmt ausschließlich `antworten` das Sichern, Schließen und erneute Öffnen (RT-07). Andere Dokumente bleiben unberührt.
 
-### In der Tabinsel öffnen statt auf dem aktuellen Schreibtisch (Nutzerregel, 14.10.2026)
-
-Wer seine Handoffs und Zwischenrufe als Tab-Sammlung auf einem eigenen
-Schreibtisch hält, will nicht, dass ein neu geöffnetes Dokument als einzelnes
-Fenster auf dem Arbeits-Schreibtisch auftaucht. Das regelt macOS, nicht der Agent:
-
-1. **Einmal vom Nutzer:** Dock → Rechtsklick auf TextEdit → Optionen →
-   „Zuordnen zu: Dieser Schreibtisch“ — auf dem Schreibtisch mit der Tabinsel.
-2. Systemeinstellungen → Schreibtisch & Dock → „Tabs beim Öffnen von Dokumenten
-   bevorzugen: Immer“ (`defaults read -g AppleWindowTabbingMode` → `always`).
-3. **Agent öffnet immer im Hintergrund:** `open -g -a TextEdit "<voller pfad>"` —
-   `-g` aktiviert TextEdit nicht, der Nutzer bleibt auf seinem Schreibtisch, das
-   Dokument landet als neuer Tab in der Tabinsel.
-
-Nie `open` ohne `-g` und nie `activate` an TextEdit senden — beides holt das
-Fenster nach vorn oder wechselt den Schreibtisch.
-
-### Fenster nach einem Neustart behalten (Nutzerregel, 01.12.2026)
-
-Nach einem Neustart stellt TextEdit die offenen Handoffs und Zwischenrufe-Dateien
-nur wieder her, wenn macOS die Fenster behalten soll. **Einmal vom Nutzer:**
-Systemeinstellungen → Schreibtisch & Dock → Abschnitt „Fenster“ → **„Fenster beim
-Beenden einer App schließen“ ausschalten**. Sonst ist nach dem Neustart alles zu,
-und die Tabinsel muss von Hand neu aufgebaut werden. „Fragen, ob Änderungen beim
-Schließen von Dokumenten beibehalten werden sollen“ steht im selben Abschnitt
-ebenfalls auf aus.
+Wenn du ein Dokument öffnen darfst, nutze `open -g -a TextEdit "<absoluter Pfad>"`. So bleibt die aktuelle App im Vordergrund. Die macOS-Einstellungen bestimmen, ob Dokumente als Tabs erscheinen und nach einem Neustart zurückkehren. Ändere diese Einstellungen nur auf Wunsch.
 
 <!-- rule:RT-07 -->
 ## Eine beschreibbare Zwischenrufe-RTF

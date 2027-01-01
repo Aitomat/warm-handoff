@@ -28,6 +28,35 @@ class InputArchiveTests(unittest.TestCase):
         self.run_cli('snapshot', '--output', self.snapshot, '--archive-dir', self.root / 'originals', self.source)
         return json.loads(self.snapshot.read_text())
 
+    def test_arbeitspakete_getrennt_ohne_doppelte_kennung(self):
+        klein = "Farbe anpassen\nRand ändern\nText kürzen\nAbstand ändern"
+        gross = "Export vollständig prüfen"
+        self.source.write_text(klein + "\n" + gross)
+        quelle = self.external()['sources'][0]
+        pakete = []
+        for kennung, original in [('K', klein), ('G', gross)]:
+            start = quelle['text'].index(original)
+            pakete.append(dict(id=kennung, source=quelle['path'], start=start, end=start+len(original),
+                               original=original, status='ready', interpretation='', acceptance='Prüfen',
+                               evidence='', next='Zuteilen'))
+        plan = self.root / 'plan.json'
+        plan.write_text(json.dumps(pakete))
+        self.assertIn('2 exact originals', self.run_cli('ledger', self.snapshot, plan).stdout)
+        plan.write_text(json.dumps(pakete + [pakete[0]]))
+        self.run_cli('ledger', self.snapshot, plan, ok=False)
+
+    def test_laufende_arbeit_und_erledigt_nur_mit_beleg(self):
+        s = self.external()['sources'][0]
+        zeilen = self.root / 'arbeit.json'
+        auftrag = dict(id='F1', source=s['path'], start=0, end=len(s['text']),
+                       original=s['text'], status='running', interpretation='', acceptance='',
+                       evidence='', next='Prüfergebnis')
+        for status, beleg, ok in [('running', '', True), ('done', '', False),
+                                  ('done', 'Prüfung.txt', True)]:
+            auftrag.update(status=status, evidence=beleg)
+            zeilen.write_text(json.dumps([auftrag]))
+            self.run_cli('ledger', self.snapshot, zeilen, ok=ok)
+
     def test_external_bytes_and_text_and_saved_revision(self):
         data = self.external()
         s = data['sources'][0]

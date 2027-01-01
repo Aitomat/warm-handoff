@@ -12,8 +12,8 @@ Copy only the rules the project adopts. Replace bracketed placeholders. This tem
 
 - Generate every RTF handoff with `scripts/handoff-rtf.sh` from the skill directory, following [RTF safety](../references/rtf-macos.md); never substitute direct `textutil` generation.
 
-- One editable interjections RTF per wave, newest first. On every message and every wake-up `scripts/zwischenrufe.sh lesen FILE`, then `antworten FILE ANSWER.md`; the turn ends with `pruefen` exit 0. Never insert markers or replies by hand (HF-07 in [handoff format](../references/handoff-format.md)).
-- Bundle new wishes: from 3–5 small items one agent takes them together; near the wave's end into the collection file `[path]`; at once only for a work stoppage, threatening data loss or "now" ("sofort") (WV-13 in [wave execution](../references/wave-execution.md)).
+- Use one editable RTF, newest first. Read on natural wakes, start work and batch replies per HF-07 in [handoff format](../references/handoff-format.md).
+- Assign substantial work and bundle small tasks independently of reply timing. Collect late wishes in `[path]` per WV-13 in [wave execution](../references/wave-execution.md).
 
 <!-- rule:AG-02 -->
 ## Scope and ownership
@@ -33,8 +33,9 @@ Copy only the rules the project adopts. Replace bracketed placeholders. This tem
 - Guardian mode: `[enabled / disabled]`.
 - When enabled, substantive research, analysis, implementation, QA, visual inspection, reports, and handoff writing go through guardians and workers.
 - The main session handles concise coordination, necessary decisions, and batched acceptance without duplicate detail work.
-- Use short self-contained briefs, automatic completion delivery, and no status request before 25 minutes unless blocked.
-- Respect actual host slots; queue or reduce work when capacity is unavailable.
+- Use short self-contained briefs, automatic completion delivery, and status requests only when needed.
+- Check actual slots. Queue or reduce work when full.
+- Verify availability, settings and project exclusions before assigning work (MR-04).
 
 <!-- rule:AG-04 -->
 ## Evidence and closure

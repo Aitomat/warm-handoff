@@ -7,7 +7,7 @@ Reihenfolge einer Welle: Plan (WV-01) → Vorflug (WV-09) → Starts (WV-10, WV-
 
 Eine Welle beginnt, wenn der Nutzer Ziel und Nebenwirkungen autorisiert hat und der Plan gespeichert ist. Je Paket: ID, Ergebnis, exklusive Pfade, Abhängigkeiten, Abnahmekriterien, Modell und Effort, Verbote, Berichtspfad.
 
-- Geltende Nutzerregeln stehen auch in den Aufträgen; ein Chef schaltet keine still ab. Konflikte mit Hostrechten ausdrücklich nennen.
+- Geltende Nutzerregeln stehen auch in den Aufträgen; die Leitung schaltet keine still ab. Konflikte mit Hostrechten ausdrücklich nennen.
 - Wellennummern sind eine gemeinsame Folge je Projekt über alle Hosts. Vergebene Nummern in Plänen, Berichten und Handoffs prüfen, die nächste freie im Plan reservieren. Fortsetzungen behalten ihre Nummer.
 
 <!-- rule:WV-02 -->
@@ -18,35 +18,17 @@ Jeder beschreibbare Pfad gehört genau einem Agenten; wer einen fremden braucht,
 <!-- rule:WV-03 -->
 ## Arbeiter und Wächter
 
-Direkte Arbeiter sind der Normalfall. Ein Wächter lohnt sich, wenn ein Thema eigene Koordination oder Integration braucht. Agenten heißen in Plan und Bericht gleich: `A · Thema · Modell/Effort`.
+Die Leitung entscheidet, erledigt Handgriffe und prüft Ergebnisse. Umfangreiches bei Freigabe einmal vergeben, bei Platzmangel einreihen. Direkte Arbeiter einsetzen, Wächter bei eigenem Koordinationsbedarf. In Plan und Bericht denselben Namen `A · Thema · Modell/Effort` verwenden.
 
-Wählt ein Projekt ausdrücklich den **Wächtermodus**, laufen Recherche, Umsetzung, QA, Sichtprüfung, Berichte und Handoff über Wächter; die Hauptsession koordiniert, entscheidet und nimmt gebündelt ab, ohne Detailarbeit zu doppeln. Ergebnisse kommen per automatischer Fertigmeldung; Statusfragen erst nach 25 Minuten, außer bei echten Blockern.
+Im Wächtermodus Recherche, Umsetzung, QA, Sichtprüfung, Berichte und Handoff vergeben. Gebündelt abnehmen. Automatische Fertigmeldungen nutzen, Status nur bei Bedarf erfragen.
 
 Ein Ergebnisbericht nennt geänderte Pfade, Tests, Belege, Grenzen und offene Abhängigkeiten. Die Integration prüft den Diff und wiederholt die kleinste aussagekräftige Prüfung; eine Fertigmeldung allein belegt nichts.
 
 <!-- rule:WV-04 -->
-## Ein Bau gleichzeitig
+## Bausperre
+Ohne abweichende Projektgrenze über eine Sperre im Testskript nur einen Bau zugleich zulassen. Auch ein pausierter Bau belegt Speicher. Im Vordergrund ohne Zwischenmeldung und zweiten Versuch warten. Nur freigegebene Sperren nachweislich beendeter Prozesse räumen. Vor dem Bericht eigene Warteschleifen und Hilfsprozesse beenden.
 
-Der Arbeitsspeicher ist die Grenze, nicht die Agentenzahl.
-
-- Die Sperre steckt im Testskript des Projekts, durch das jeder Bau muss; ein Satz im Auftrag genügt nicht.
-- Je Thema baut der Verantwortliche einmal am Ende über den integrierten Stand. Unterarbeiter prüfen höchstens die Syntax.
-- Ein Abschlussbau zählt, wenn er die Tests erreicht hat. Abbrüche davor im Rahmen von WV-17 wiederholen; nach späteren Änderungen erneut bauen. Alle Läufe stehen im Bericht.
-- Auf die Sperre im Vordergrund warten, ohne Zwischenmeldung und ohne zweiten Versuch daneben. Vor dem Bericht eigene Warteschleifen und Hintergrundprozesse beenden.
-- Ein pausierter Bau behält seinen Speicher; darum den zweiten gar nicht erst starten.
-
-```sh
-L=/tmp/<projekt>-build.lock
-until mkdir "$L" 2>/dev/null; do
-  P=$(cat "$L/pid" 2>/dev/null)
-  if [ -n "$P" ] && ! kill -0 "$P" 2>/dev/null; then mv "$L" "<Löschbar-Ordner>/lock-$P-$$"; fi
-  sleep 30
-done
-echo $$ > "$L/pid"; trap 'rm -f "$L/pid"; rmdir "$L"' EXIT
-uptime; nice -n 10 <Bau und gezielte Tests>
-```
-
-Nur Sperren mit nachweislich totem Prozess räumen.
+Je Thema baut der Verantwortliche einmal am Ende den integrierten Stand. Unterarbeiter prüfen höchstens die Syntax. Ab Testbeginn zählt der Bau. Frühere Abbrüche nach WV-17 wiederholen, nach weiteren Änderungen neu bauen. Alle Läufe melden.
 
 <!-- rule:WV-05 -->
 ## Kommunikation
@@ -59,14 +41,14 @@ Der Eingang folgt HF-07 in [Handoff-Format](handoff-format.de.md). Dem Nutzer me
 Vor dem Start klären und in jeden Auftrag schreiben:
 
 1. **Schreibrecht auf Werkzeug-Zwischenspeicher** außerhalb des Arbeitsordners, etwa `~/.cache` (Codex: `--add-dir`).
-2. **Verschachtelte Sandbox:** Bei `sandbox_apply: Operation not permitted` die interne Sandbox des Werkzeugs per Option auslassen, nie die des Hosts. Solche Fehlstarts zählen nicht als Bau.
-3. **Zwischencommits** nach jedem abgeschlossenen Punkt, mit ausdrücklicher Dateiliste.
+2. Bei fehlenden Rechten die betroffene Prüfung benennen und die Freigabe über den Host klären.
+3. Zwischencommits nur bei Freigabe und mit ausdrücklicher Dateiliste.
 4. **Lebensdauer:** Überlebt der Arbeiter einen Abbruch der Hauptsession?
 
 <!-- rule:WV-07 -->
 ## Der Rechner gehört dem Nutzer
 
-Je Bau höchstens ein Viertel der Kerne (`-j 3` bei zwölf) und `nice -n 10`. Last vor und nach der Welle messen; über der Kernzahl war sie zu breit. Wird der Rechner spürbar langsam: laufende Bauten mit `renice` herabstufen statt abbrechen und keine neuen Arbeiter starten.
+Begrenze die Parallelität passend zum Rechner. Miss die Last vor und nach der Welle. Wird die Bedienung spürbar langsamer, verschiebe weitere Starts und senke bei Freigabe die Priorität eigener Prozesse.
 
 <!-- rule:WV-08 -->
 ## Rauchtest
@@ -96,35 +78,23 @@ Vor der Welle macht EIN Arbeiter unter den Rechten aller den kleinsten echten Ba
 
 Hostplätze, Schreibpfade und Bau-Slot sind getrennte Grenzen. Vor JEDEM Start Besitz, Abhängigkeiten und frische Rechnerwerte prüfen, dann genau einen bereiten Arbeiter starten und neu messen.
 
-- Ohne Projektgrenze: höchstens 5–6 Agenten, davon höchstens 4 mit Bau, Starts etwa alle 10 Minuten. Agenten ohne Bau (Recherche, Konzepte) füllen Lücken.
-- Start nur bei normalem Speicherdruck, mindestens 25 % gemeldetem freiem Speicher, Ein-Minuten-Last unter der Kernzahl und ohne wachsenden Swap. Belegung UND Swap-out-Zähler vergleichen: drei Proben im Abstand von mindestens 30 Sekunden, keine älter als 120 Sekunden. Das sind Erprobungswerte.
-- Fehlt ein Messwert, den Start zurückstellen. Zeitablauf gibt nie frei. Laufende Arbeiter bleiben.
-- Nachts darf das Budget mit dokumentierter Freigabe höher sein, bei denselben Bedingungen.
-- Messungen an natürlichen Kontrollpunkten. Das Laden des Skills richtet weder Überwachung noch Wecker ein.
+- Berücksichtige die Projektgrenzen und die gemeinsame Bausperre (WV-04). Prüfe Speicherdruck, Last und die Entwicklung der Swap-Nutzung.
+- Fehlen notwendige Messwerte, verschiebe den Start. Zeitablauf allein gibt keinen Start frei.
+- Miss an natürlichen Kontrollpunkten. Das Laden des Skills richtet weder Überwachung noch Wecker ein.
 
 <!-- rule:WV-13 -->
-## Neue Wünsche während der Welle bündeln
+## Arbeit unabhängig vom Antworten starten
+Wünsche bei jedem Lesen gleich einordnen. HF-07 bestimmt den Antwortzeitpunkt. Chatfragen nach aktuellem Wissen sofort beantworten, bei Bedarf weiter prüfen.
 
-Der Nutzer denkt weiter, während die Agenten arbeiten. Zuerst seine **Fragen** beantworten: was du selbst weißt, sofort, im Chat und in der Zwischenrufe-Datei; Tieferes liefert später ein Fachagent. Dann jeden **Wunsch** einordnen:
-
-| Lage | Was geschieht |
-| --- | --- |
-| Nutzer kann nicht weiterarbeiten, Datenverlust droht oder er sagt „sofort“ | sofort und einzeln |
-| Betrifft einen noch nicht gestarteten Auftrag | datierter Nachtrag mit wörtlicher Quellzeile in dessen Auftragsdatei |
-| Klein (rund 10 Minuten), Welle läuft noch länger | sammeln; ab 3–5 Punkten, neben einer großen Welle ab etwa 5, übernimmt EIN Agent alle zusammen, auch aus verschiedenen Bereichen, sobald Platz ist (WV-14) |
-| Großes Thema, Welle noch am Anfang | eigener Agent |
-| Sehr groß, oder die Welle geht zu Ende | Sammeldatei für die nächste Welle |
-
-- **Das Bündeln wiederholt sich.** Sind wieder genug Punkte da, startet der nächste Sammelagent. Die Welle wächst; das Paket entsteht erst, wenn alle fertig sind.
-- **Wartezeit nutzen.** Läuft ein großer Auftrag noch lange, etwa zwei Stunden, erledigt ein Agent die gesammelten kleinen Punkte in dieser Zeit.
-- **Umschalten.** Sind die Aufträge fast fertig oder läuft der Schlussbau, kommt alles Neue in die Sammeldatei. Den Zeitpunkt bestimmt der Chef.
-- Aufträge laufender Arbeiter bleiben unverändert; Ergänzungen dazu sind neue Punkte.
-- Die **Sammeldatei** liegt bei den Plänen des Projekts, je Punkt mit wörtlicher Quellzeile und Uhrzeit. Das Handoff verweist unter „Laufend und offen“ darauf, der nächste Plan übernimmt jeden Punkt.
+- Arbeitsstopp, Datenverlustgefahr oder „sofort“ haben Vorrang. Gleich einzeln behandeln.
+- Noch nicht gestartete Aufträge um datierte wörtliche Quellzeile ergänzen. Laufende Briefe unverändert lassen, Ergänzungen separat behandeln.
+- Solange Zeit bleibt, 3–5 Kleinigkeiten (je etwa zehn Minuten, bei großen Wellen etwa fünf Punkte) themenübergreifend an einen freien Arbeiter nach WV-14 geben. Während langer Arbeiten wiederholen. Große frühe Themen einzeln vergeben.
+- Sehr große oder späte Wünsche bei den Projektplänen mit wörtlicher Quellzeile und Uhrzeit sammeln. Die Leitung schaltet um, wenn Arbeiter fast fertig sind oder der Schlussbau beginnt. Unter „Laufend und offen“ verlinken und jeden Punkt in den nächsten Plan übernehmen.
 
 <!-- rule:WV-11 -->
 ## Die erste Vollsuite grün bekommen
 
-- **Überholte Verträge vor dem Bau suchen.** Wer sichtbare Texte, Reihenfolgen, Maße oder die Anzahl eingebauter Dinge ändert, sucht im Testbaum nach dem alten Wert, nimmt die Treffer in seinen Filter und stellt sie gleich scharf um. Der Chef wiederholt die Suche über alle Berichte.
+- **Überholte Verträge vor dem Bau suchen.** Wer sichtbare Texte, Reihenfolgen, Maße oder die Anzahl eingebauter Dinge ändert, sucht im Testbaum nach dem alten Wert, nimmt die Treffer in seinen Filter und stellt sie gleich scharf um. Die Leitung wiederholt die Suche über alle Berichte.
 - Außerhalb des Themenfilters geänderte Tests in die Merge-Notizen schreiben.
 - Ein zweimal gefallener Test ist ein Befund, bis ein Wackler bewiesen ist. Nie auf einer roten Vollsuite installieren.
 - „Nicht gefunden“ eines Agenten mit eigener Suche gegenprüfen.
@@ -142,21 +112,20 @@ Abnahmefälle stehen vor der Umsetzung fest, abgeleitet aus dem erwarteten Verha
 
 <!-- rule:WV-12 -->
 ## Abschluss
+Prüfe, ob alle Arbeiter fertig sind, WV-15 bestanden ist und die Vollsuite auf dem integrierten Stand grün beendet wurde. Dann im erlaubten Umfang ohne Rückfrage bauen, fertiges Artefakt selbst testen, Exit-Code direkt prüfen, installieren und veröffentlichen. Bei roten Tests, ungeklärtem Befund oder blockiertem Arbeiter keine Auslieferung. Mit Lücke und Vorschlag nachfragen.
 
-Alle Arbeiter fertig, Pflichtprüfungen nach WV-15 bestanden und Vollsuite grün: ohne Rückfrage bauen, selbst testen, tauschen, veröffentlichen und Handoff schreiben, soweit autorisiert. Bei roten Tests, ungeklärtem Befund oder blockiertem Arbeiter entsteht kein Paket, sondern eine Frage mit Lücke und Vorschlag.
-
-Den Selbsttest am fertigen Artefakt fahren, vor der Installation, und den Exit-Code direkt vom Lauf nehmen.
+Am Wellenende Handoff ohne Warten auf Meldungen schreiben und deren Stand aufnehmen. Im Fall WV-20 nur noch den Abschluss als neue Revision nachtragen.
 
 <!-- rule:WV-20 -->
 ## Überlappende Wellen
 
 Sind alle Themen gemergt und fehlen nur Vollsuite, Sichtprüfung und Paket:
 
-1. Das Handoff mit allen Fragen schreiben, während die Vollsuite läuft; das Fehlende steht unter „Laufend und offen“. Nach dem Paket folgt ein kurzer Nachtrag.
-2. Die nächste Welle mit den Themen starten, die keine Antwort des Nutzers brauchen, gespeist aus der Sammeldatei (WV-13). Zum Start genau eine beschreibbare Zwischenrufe-RTF anlegen (HF-07). Vor Abschluss die aktive Datei mit `pruefen` kontrollieren.
+1. Beim Übergang alle Fragen ins Handoff schreiben. Offene Prüfungen einschließlich laufender Suite nennen. Nach dem Paket folgt der Nachtrag (WV-12).
+2. Die nächste Welle mit den Themen starten, die keine Antwort des Nutzers brauchen, gespeist aus der Sammeldatei (WV-13). Zum Start genau eine beschreibbare Zwischenrufe-RTF anlegen (HF-07). Zuvor den alten Eingang nach HF-07 abschließen.
 3. Bis zum Paket im Merge-Ordner weder bauen noch mergen; die neue Welle arbeitet in eigenen Worktrees.
 
-Sicher erledigte Arbeitsordner und Testkopien sofort in den Löschbar-Ordner ihres Rechners verschieben, bei Fernzugriff mit absoluten Pfaden.
+Arbeitsordner und Testkopien nur mit Freigabe und nach Prüfung auf offene Änderungen aufräumen.
 
 <!-- rule:WV-16 -->
 ## Startskripte
@@ -166,7 +135,7 @@ Vor der Welle mit einem Probeauftrag prüfen, dass der Agent wirklich geantworte
 <!-- rule:WV-17 -->
 ## Drei Fehlschläge am selben Hindernis
 
-Nach drei gescheiterten Läufen desselben Schritts stoppen und als blockiert melden: Befehl, Fehler, Exit-Code, Revision, Hypothesen mit Beleggrad und die Messung, die sie unterscheidet. Der Chef entscheidet weiter. Umbenannte Befehle oder andere Parameter setzen den Zähler nicht zurück; Warten auf eine belegte Sperre zählt nicht. Pflichtprüfungen bleiben offen.
+Nach drei gescheiterten Läufen desselben Schritts stoppen und als blockiert melden: Befehl, Fehler, Exit-Code, Revision, Hypothesen mit Beleggrad und die Messung, die sie unterscheidet. Die Leitung entscheidet weiter. Umbenannte Befehle oder andere Parameter setzen den Zähler nicht zurück; Warten auf eine belegte Sperre zählt nicht. Pflichtprüfungen bleiben offen.
 
 <!-- rule:WV-18 -->
 ## Tempo
@@ -186,13 +155,8 @@ Folgeaufträge mit Abhängigkeiten vor dem Start speichern. Der Kettenstarter le
 Status und Belege gelten je Lauf, Auftrag und Versuch.
 
 <!-- rule:WV-21 -->
-## Arbeit, die auf GitHub zählt
+## Veröffentlichung prüfen
 
-GitHub zählt einen Commit im Profil erst, wenn er im Hauptzweig des Projekts liegt und die Autor-Adresse zum Konto gehört. Commits auf Arbeitszweigen bleiben unsichtbar, bis sie eingemischt sind; danach erscheinen sie an ihrem ursprünglichen Tag.
-
-- **Nach jedem geprüften Zwischenstand** und vor jedem Handoff die Arbeitszweige in den Hauptzweig bringen und pushen, soweit freigegeben. Nicht auf die Veröffentlichung am Wellenende warten.
-- **Am Tagesende prüfen** und die Zahl melden: `git fetch`, dann `git log origin/HAUPTZWEIG --since="JJJJ-MM-TT 00:00" --oneline | wc -l` gegen dieselbe Zählung mit `--all`. Eine große Lücke heißt, dass fertige Arbeit auf Zweigen festhängt.
-- Alle Projekte des Vorhabens einbeziehen, auch Website, Plugin und Skill.
-- Ungeprüftes oder Privates bleibt auf seinem Zweig. Commits nie aufteilen oder erfinden, um die Zahl zu erhöhen.
+Halte dich an die Freigabe und die Zweigregeln des Projekts. Prüfe für jedes betroffene Repository den Zielzweig und die tatsächlich veröffentlichte Revision. Melde lokale und veröffentlichte Änderungen getrennt. Ungeprüfte oder private Arbeit bleibt lokal.
 
 Siehe [Codex](codex.de.md), [Claude Code](claude-code.de.md), [Modellrouting](model-routing.de.md) und [Beleggrenzen](evidence-scope.de.md).

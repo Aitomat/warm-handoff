@@ -18,35 +18,17 @@ Every writable path belongs to exactly one agent; whoever needs a foreign one st
 <!-- rule:WV-03 -->
 ## Workers and guardians
 
-Direct workers are the normal case. A guardian pays off when a topic needs its own coordination or integration. Agents carry the same name in plan and report: `A · topic · model/effort`.
+The lead makes decisions, handles quick steps and verifies results. Delegate substantial work once when authorized. Queue it when slots are full. Use direct workers unless a topic needs coordination. Keep `A · topic · model/effort` in plan and report.
 
-If a project explicitly selects **guardian mode**, research, implementation, QA, visual inspection, reports and handoff run through guardians; the main session coordinates, decides and accepts in batches without duplicating detail work. Results arrive through automatic completion delivery; status questions only after 25 minutes, except for real blockers.
+In guardian mode delegate research, implementation, QA, visual checks, reports and handoff. Accept in batches. Rely on completion messages, requesting status only when needed.
 
-A result report names changed paths, tests, evidence, limits and open dependencies. Integration reviews the diff and repeats the smallest meaningful check; a completion message alone proves nothing.
+A report names changed paths, tests, evidence, limits and open dependencies. Integration reviews the diff and repeats the smallest meaningful check; a completion message alone proves nothing.
 
 <!-- rule:WV-04 -->
-## One build at a time
+## Build lock
+Serialize builds through a lock in the project test script unless the project sets other limits. A paused build still consumes memory. Wait quietly in the foreground without a second attempt. Only clear authorized locks with proven dead owners. End your own waits and helper processes before reporting.
 
-Memory is the limit, not the number of agents.
-
-- The lock lives in the project's test script, which every build must pass through; a sentence in the brief is not enough.
-- Per topic, the owner builds once at the end over the integrated state. Sub-workers check syntax at most.
-- A final build counts once it has reached the tests. Repeat earlier aborts within WV-17; build again after later changes. All runs go into the report.
-- Wait for the lock in the foreground, without interim reports and without a second attempt alongside. End your own wait loops and background processes before the report.
-- A paused build keeps its memory, so do not start the second one at all.
-
-```sh
-L=/tmp/<project>-build.lock
-until mkdir "$L" 2>/dev/null; do
-  P=$(cat "$L/pid" 2>/dev/null)
-  if [ -n "$P" ] && ! kill -0 "$P" 2>/dev/null; then mv "$L" "<trash folder>/lock-$P-$$"; fi
-  sleep 30
-done
-echo $$ > "$L/pid"; trap 'rm -f "$L/pid"; rmdir "$L"' EXIT
-uptime; nice -n 10 <build and targeted tests>
-```
-
-Clear only locks whose process is proven dead.
+Each owner builds the integrated topic once at the end. Workers only check syntax. Count a build once tests start. Retry earlier aborts under WV-17 and rebuild after further changes. Report all runs.
 
 <!-- rule:WV-05 -->
 ## Communication
@@ -59,14 +41,14 @@ The inbox follows HF-07 in [handoff format](handoff-format.md). Report to the us
 Settle before the start and write into every brief:
 
 1. **Write access to tool caches** outside the working folder, such as `~/.cache` (Codex: `--add-dir`).
-2. **Nested sandbox:** on `sandbox_apply: Operation not permitted`, skip the tool's internal sandbox by option, never the host's. Such false starts do not count as builds.
-3. **Intermediate commits** after every finished item, with an explicit file list.
+2. If a permission is missing, identify the affected check and use the host's approval process.
+3. Make intermediate commits only if authorized and with explicit file lists.
 4. **Lifetime:** does the worker survive an abort of the main session?
 
 <!-- rule:WV-07 -->
 ## The machine belongs to the user
 
-At most a quarter of the cores per build (`-j 3` on twelve) and `nice -n 10`. Measure load before and after the wave; above the core count it was too wide. If the machine becomes noticeably slow, lower running builds with `renice` instead of aborting them and start no new workers.
+Choose parallelism to suit the machine. Measure load before and after the wave. If the machine slows down, defer further starts and lower the priority of your own processes when authorized.
 
 <!-- rule:WV-08 -->
 ## Smoke test
@@ -96,30 +78,18 @@ Before the wave, ONE worker with everyone's permissions performs the smallest re
 
 Host slots, write paths and the build slot are separate limits. Before EVERY start check ownership, dependencies and fresh machine readings, then start exactly one ready worker and measure again.
 
-- Without a project limit: at most 5–6 agents, at most 4 of them building, starts about every 10 minutes. Agents without a build (research, concepts) fill gaps.
-- Start only at normal memory pressure, at least 25 % reported free memory, one-minute load below the core count and no growing swap. Compare usage AND swap-out counters: three samples at least 30 seconds apart, none older than 120 seconds. These are trial values.
-- If a reading is missing, defer the start. Elapsed time never grants it. Running workers stay.
-- At night the budget may be higher with documented permission, under the same conditions.
+- Respect project limits and the shared build lock (WV-04). Check memory pressure, load and the trend in swap usage.
+- Defer starts if required measurements are missing. Elapsed time alone never authorizes a start.
 - Measure at natural checkpoints. Loading the skill sets up neither monitoring nor wake-ups.
 
 <!-- rule:WV-13 -->
-## Bundle new wishes during the wave
+## Start work independently of replies
+At each read classify wishes immediately. HF-07 sets the reply rhythm. Answer chat questions now and investigate further as needed.
 
-The user keeps thinking while the agents work. Answer their **questions** first: what you know yourself, at once, in the chat and in the interjections file; a specialist agent delivers deeper answers later. Then sort every **wish**:
-
-| Situation | What happens |
-| --- | --- |
-| User cannot continue working, data loss threatens, or they say "now" ("sofort") | at once and alone |
-| Concerns an assignment not yet started | dated addendum with the verbatim source line in its brief |
-| Small (around 10 minutes), wave runs on for a while | collect; from 3–5 items, next to a large wave from about 5, ONE agent takes them all together, across areas, as soon as a slot is free (WV-14) |
-| Large topic, wave still at its beginning | its own agent |
-| Very large, or the wave is ending | collection file for the next wave |
-
-- **Bundling repeats.** Once enough items are there again, the next collecting agent starts. The wave grows; the package is built only when everyone is done.
-- **Use waiting time.** If a large assignment still runs for long, say two hours, an agent completes the collected small items in that time.
-- **Switch over.** When assignments are nearly done or the final build is running, everything new goes into the collection file. The lead picks the moment.
-- Briefs of running workers stay unchanged; additions to them are new items.
-- The **collection file** sits with the project's plans, each item with its verbatim source line and time. The handoff points to it under "Running and pending"; the next plan takes over every item.
+- Work blocked, data at risk or “now” takes priority. Handle individually at once.
+- For unstarted work append the dated verbatim line to its brief. Leave running briefs unchanged and treat additions separately.
+- While time remains, send 3–5 small items (about ten minutes each, around five in large waves) across topics to one available worker per WV-14. Repeat while long tasks run. Give large early topics their own worker.
+- Collect very large or late wishes beside project plans, with verbatim source line and time. The lead switches when workers are nearly done or final build starts. Link the collection under “Running and pending” and carry every item into the next plan.
 
 <!-- rule:WV-11 -->
 ## Getting the first full suite green
@@ -141,22 +111,21 @@ Acceptance cases are fixed before implementation, derived from expected behavior
 - After a fix, pin the new candidate and repeat affected checks. A still image proves neither animation nor focus nor multiple screens.
 
 <!-- rule:WV-12 -->
-## Closing
+## Close
+Verify all workers finished, WV-15 passed and the full suite exited green on the integrated revision. Then as authorized build without asking, self-test the finished artifact, check its exit status directly, install and publish. Red tests, unresolved findings or blocked workers stop release. Ask with the gap and a proposal.
 
-All workers done, required reviews per WV-15 passed and full suite green: build, self-test, install, publish and write the handoff without asking, as far as authorized. On red tests, an unresolved finding or a blocked worker there is no package but a question with the gap and a proposal.
-
-Run the self-test on the finished artifact, before installation, and take the exit code directly from the run.
+At wave end write the handoff without waiting for outstanding reports. Include their status. If WV-20 applies, issue only the final update as a new revision.
 
 <!-- rule:WV-20 -->
 ## Overlapping waves
 
 When all topics are merged and only full suite, visual check and package are missing:
 
-1. Write the handoff with all questions while the full suite runs; what is missing goes under "Running and pending". A short addendum follows after the package.
-2. Start the next wave with the topics that need no answer from the user, fed from the collection file (WV-13). Create one editable interjections RTF at wave start (HF-07). Run `pruefen` on the active file before closing.
+1. At the handover write all questions and list pending checks including the running suite. Follow up after packaging (WV-12).
+2. Start the next wave with the topics that need no answer from the user, fed from the collection file (WV-13). Create one editable interjections RTF at wave start (HF-07). First close the previous inbox under HF-07.
 3. Until the package is done, neither build nor merge in the merge folder; the new wave works in its own worktrees.
 
-Move work folders and test copies that are certainly finished to their machine's trash folder at once, using absolute paths for remote access.
+Clean up work folders and test copies only with authorization and after checking for pending changes.
 
 <!-- rule:WV-16 -->
 ## Launchers
@@ -186,13 +155,8 @@ Save follow-up assignments with their dependencies before the start. The chain s
 Status and evidence are bound to run, assignment and attempt.
 
 <!-- rule:WV-21 -->
-## Work that counts on GitHub
+## Verify publication
 
-GitHub counts a commit on the profile only once it is on the repository's default branch and its author e-mail belongs to the account. Commits on work branches stay invisible until they are merged; then they appear on their original date.
-
-- **After every tested intermediate state** and before every handoff, bring the work branches into the default branch and push, as far as authorized. Do not wait for the release at the end of the wave.
-- **Check at the end of the day** and report the number: `git fetch`, then `git log origin/DEFAULT --since="YYYY-MM-DD 00:00" --oneline | wc -l` against the same count with `--all`. A large gap means finished work is stuck on branches.
-- Cover every repository of the project, including website, plugin and skill.
-- Untested or private work stays on its branch. Never split or invent commits to raise the number.
+Follow the project's authorization and branch rules. Check the target branch and published revision in each affected repository. Report local changes separately from published changes. Keep untested or private work local.
 
 See [Codex](codex.md), [Claude Code](claude-code.md), [model routing](model-routing.md) and [evidence scope](evidence-scope.md).

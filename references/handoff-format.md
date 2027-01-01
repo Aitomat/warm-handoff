@@ -1,11 +1,8 @@
 # Handoff Format
 
 <!-- rule:HF-01 -->
-## New revision, clear inbox
-
-Every handoff is a new dated file; an answered source stays unchanged. Only the saved state counts. Name unsaved input as a gap and ask the user to save.
-
-There is exactly one active inbox: the collection footer of the handoff until wave start, then the interjections file. The other place only points to it.
+## One inbox
+Use a new dated revision. Preserve answered files. For unsaved input state the gap and ask for a save. Only the handoff footer accepts input until wave start, then only the RTF in HF-07. Point the other location to it.
 
 <!-- rule:HF-02 -->
 ## Content of the core sections
@@ -22,16 +19,15 @@ There is exactly one active inbox: the collection footer of the handoff until wa
 Verbatim blocks sit between `<!-- user-original:start -->` and `<!-- user-original:end -->`, with spelling and order unchanged. Answers, decisions and summaries stay outside.
 
 <!-- rule:HF-04 -->
-## Done needs evidence; storage in the archive
+## Evidence and location
+Verify files, commits, status or tests yourself (EV-03). Specify outstanding manual steps.
 
-Done is what an artifact, commit, status or test proves. "Started", "file exists" and agent messages are not enough. Name open manual checks with their exact step.
-
-Markdown and RTF are created in `<project>/handoff-archiv/` from the start and stay there, so linked paths hold. If an older answered handoff still sits elsewhere, move it there with `mv` once its answers are taken over. The interjections file lives in the project root; the user clears it away.
+Create Markdown and RTF directly in `<project>/handoff-archiv/` so links hold. Move older files there after incorporating answers only if authorized and the destination is free. Leave the root inbox for the user to clear.
 
 <!-- rule:HF-05 -->
 ## Read the predecessor in full
 
-Before writing, read the predecessor from first line to last, large files in blocks. Truncating, filtering or only searching for `>>>User answer:` makes whole sections disappear. Do not wait for further agent reports: they go under "Running and pending".
+Read this reference first. Then read the saved predecessor end to end (`textutil -convert txt -stdout FILE.rtf` on macOS). For long files record the path and contiguous line ranges through the last line. Filters and previews lose wishes. Reconcile each section separately. Put outstanding reports under “Running and pending” without waiting.
 
 <!-- rule:HF-06 -->
 ## Mandatory section order
@@ -54,56 +50,37 @@ Before writing, read the predecessor from first line to last, large files in blo
 16. Logbook
 17. `COLLECTION FOR THE NEXT HANDOFF`
 
-The handoff is finished when all 17 are present; check against the file before rendering.
+Use level-two headings for sections 2–17 so HF-09 can check their order.
 
 <!-- rule:HF-07 -->
 ## Interjections file
 
-Each wave has one writable RTF in the project root. The user reads and writes in that file. `scripts/zwischenrufe.sh` supplies markers and replies. Directly below the path, time and title come `AB HIER NEUE ZWISCHENRUFE` and an empty gold `>>> `. Each reply restores a fresh field there.
+At wave start use `scripts/zwischenrufe.sh neu <project-root>/_zwischenrufe-<PROJECT>-<date>-<wave>.rtf "Title"` (uppercase project). Bind `ZWISCHENRUFE_DATEI` to this path for hooks. One writable RTF, newest first. Only the script writes markers and replies. It restores `AB HIER NEUE ZWISCHENRUFE` and an empty gold `>>> ` below path, time and title.
 
-| When | Command | Effect |
-| --- | --- | --- |
-| Wave start | `neu FILE.rtf "Title"` | Create and open in the background |
-| Each message and wake-up | `lesen FILE.rtf` | Show edits anywhere with one line of context, remember the state and flag a changed handoff |
-| Preview | `zeigen FILE.rtf` | Read without recording the state |
-| After working through it | `antworten FILE.rtf ANSWER.md` | Save and verify, retain edits in place, reply at the top and reopen (RT-07) |
-| Before turn end | `pruefen FILE.rtf` | Only exit 0 means everything is read and answered and the field is ready |
+1. On each message, agent report or scheduled wake, run `lesen FILE.rtf` before acting. It remembers saved changes anywhere and flags a changed handoff. `zeigen` previews only. No polling, watchers or save hooks. Count each point once across reads. Start work per WV-13 without waiting for the reply.
+2. Answer direct chat questions in chat now and record them in the next batch. Handle urgent items immediately. Otherwise collect 5–10 items or reply sooner at topic change or close. No empty acknowledgements. Reread before `antworten FILE.rtf ANSWER.md`. It saves and closes this file alone, quotes the original, replies above older exchanges and reopens it (RT-07).
+3. After replies and before closing run `pruefen FILE.rtf`. Exit 0 confirms a ready field. During collection 5 means read and pending. New edits (4) wait for the next regular read, or reread now if closing. Check missing marker or field (6). At close answer the remainder and require 0.
 
-Keep everything the user still needs to do, test or decide in “Offen von dir” directly below the input field. Include every pending item mentioned in chat. State what, why, where (clickable link or exact menu path) and since when so each item makes sense hours later without chat. Verbatim interjections follow, newest first, each with its reply. A handoff is needed only when sessions change or a wave ends.
+**Open items.** Ask new questions at the bottom of the reply with context. Wait for the next user input, even on another channel. Timers, repeated reads and worker reports do not count. Reconcile saved fields, history, handoff and chat. At the next batch put only unanswered questions and outstanding user tasks, tests and decisions under “Offen von dir”. Check meaning and timing. Carry unresolved questions into the handoff even if there is no further input. The script can catch an identical new question line ending in `?` submitted in both places. Give what, why, clickable link or exact menu path, and since when.
 
-`antworten FILE.rtf ANSWER.md --offen OPEN.md` updates the list. Start each item on a new line and indent continuations by at least two spaces. Use `## ` for subheadings. Omitting `--offen` keeps pending items. Run `lesen` before replying. Filled answers move into the quote with the entire item. Empty groups disappear.
+- `--offen OPEN.md` replaces the list. One item per line, continuations indented by at least two spaces, `## ` for groups. Omit to keep pending items. Filled fields move into the quote with the item. Empty groups disappear.
+- Close chat answers with `--erledigt "unique Markdown prefix"` per item. To reword, also add the replacement. Missing pending entries (even in an empty list) or reintroduced closed first lines stop saving with exit 3. Give distinct new issues distinct first lines.
 
-Omitting an unanswered first line stops the script before saving with exit 3. To remove an item, pass `--erledigt "unique prefix of the first Markdown line"` once per item. To reword it, also add the new item to `--offen`. The same safeguard applies to an empty list.
+**Wave journal.** The empty footer defaults to German. For “So far in this wave” add `--lang en` after the title at creation. Use `--tagebuch NOTES.md` with replies or `tagebuch FILE.rtf NOTES.md` separately when saved and clear. One line per topic, e.g. `search | in progress | Search | Test pending`. Status is `in progress`, `done` or `decided`. Reusing a key updates and moves it to the top with current time. Deleted keys stay blocked in `format.json` this wave. Treat annotations as interjections.
 
-Each new RTF starts with an empty diary at the bottom. For “So far in this wave”, add `--lang en` after the title with `neu` (default German). Update with `antworten FILE.rtf ANSWER.md --tagebuch NOTES.md` or separately with `tagebuch FILE.rtf NOTES.md`.
+**Reading view and archive.** The active RTF doubles as the reading view. Each reply automatically runs `kompakt FILE.rtf [--behalte N]`. Keep header, input, open list, journal and latest three replies including originals. Replies without user text count. Older content including damaged or unpaired text moves verbatim in order to the top of `zwischenrufe-archiv/FILE-archiv.rtf`. Zero moves all history.
 
-Write one line per topic, e.g. `search | in progress | Search | Test pending`. Use `in progress`, `done` or `decided`. Reusing a key replaces the entry and moves it to the top with the current time. Deleted keys stay blocked in `format.json` for the wave. Read and answer annotations as interjections. Unsaved or pending input blocks standalone `tagebuch`. Both archive commands leave the diary in place.
+`kuerzen FILE.rtf [--behalte N] [--sofort]` moves complete pairs only. Both back up the inbox and reread the archive before replacing it. Both honor `WARM_HANDOFF_ARCHIVE_MINUTES` (default 0, bypass with `--sofort` on `kuerzen`). Unsaved or pending input stops shortening (3).
 
-`kompakt FILE.rtf [--behalte N]` runs after each RTF reply. It keeps the header, input field, “Offen von dir” and the newest N replies (default 3) with their user text. Replies without user text count too. Everything below moves verbatim, in order, to the top of `zwischenrufe-archiv/FILE-archiv.rtf`, including broken separators and unpaired text. Use `--behalte 0` for the whole history.
+On exit 3 resolve the cause (editor, attachment, list or new input), reread, revise and retry. If shortening failed after publication, check the saved reply before retrying to avoid duplicates.
 
-`kuerzen FILE.rtf [--behalte N] [--sofort]` moves only complete pairs. Both commands honor `WARM_HANDOFF_ARCHIVE_MINUTES` (default 0, `--sofort` skips the wait), back up the inbox and reread the archive before replacing the inbox. Unsaved, unread or unanswered input blocks shortening (exit 3).
-
-Exit 3 means no new reply. Resolve editor or attachment issues, reread, update the answer and retry. Exit 4 means unread, 5 read but unanswered, 6 missing marker.
-
-Ongoing `.md` files retain their existing flow with an appended answer, `Neue Zwischenrufe gelesen: ja/nein` and end marker. To migrate, save first and run `umstellen OLD.md NEW.rtf [TITLE]`. The original stays untouched. The RTF contains the previous blocks verbatim, newest first. Continue only there.
-
-- Answer short items at once, sort the rest per WV-13 and say so in the reply.
-- Saving is not a request: no file watchers, no save hooks. Reading happens on every wake-up that takes place anyway.
+Migrate saved legacy Markdown (`Neue Zwischenrufe gelesen: ja/nein`) once with `umstellen OLD.md NEW.rtf [TITLE]`. Keep the original. If the target exists, preserve both originals and check for a complete transfer. Create a new revision for gaps. Continue only in the verified RTF.
 
 <!-- rule:HF-08 -->
-## Only new input verbatim
+## New input only
+Collect new footer, interjection and chat text verbatim. Check chat and interjections including archives separately from the HF-09 footer check. Map predecessor answers only under “What I made of it”, one line per answer such as `F2 → shortened (source: filename, F2)`.
 
-The collection holds verbatim what the user has entered since the predecessor: its collection footer, the interjections file and the wave's chat messages. Answers from the predecessor's answer fields appear only under "What I made of it", one line per item:
-
-`F2 → skill shortened (source: _handoff-<project>-<date>-CL, F2)`
-
-One line replaces older originals: `Older originals: <absolute path of the predecessor>, section "<name>"`. Three conditions keep this lossless:
-
-1. Every older wish still open is listed with source and time under "Running and pending".
-2. The predecessor is still read in full (HF-05).
-3. If the predecessor cannot be found, its originals are carried over verbatim once more.
-
-`scripts/sammlung-pruefen.sh` checks this against the direct predecessor.
+After HF-05 use `Older originals: <absolute predecessor path>, section "<name>"`. List older open wishes with time and source under “Running and pending”. If the predecessor is missing, carry its originals forward verbatim again.
 
 <!-- rule:HF-09 -->
 ## Revision ID, head and addenda
@@ -112,14 +89,11 @@ Head: line 1 the file's own absolute path, line 2 `Stand:` from `date`, then as 
 
 - The revision ID is identical in file name, title, copy line and editing note. When copying a revision, replace every self-reference.
 - Addenda go into the Markdown and become a new revision. Never change the RTF directly.
-- Before and after rendering run `scripts/handoff-pruefen.py <handoff.md>`, plus `scripts/sammlung-pruefen.sh` with the answered predecessor as saved RTF.
-
-**Stamp:** the first reply to every new user message, interjections included, starts with `Name, DD.MM.YYYY-HH:MM` from `date`; interim messages of the same chain carry none. The user counts requests by it.
+- Before rendering run `scripts/handoff-pruefen.py NEW.md` and `scripts/sammlung-pruefen.sh NEW.md PREVIOUS.rtf`. Name the saved predecessor explicitly so a missing Markdown twin cannot skip the check. After rendering repeat the first command with `--rtf NEW.rtf` and run `scripts/sammlung-pruefen.sh NEW.rtf PREVIOUS.rtf`. Check all 17 sections in the output too.
 
 <!-- rule:HF-10 -->
 ## Archive
-
-RTF handoffs stay in the archive for good. The user may delete Markdown sources; the agent deletes no handoff. The verbatim collection remains alongside the interpretation.
+Keep RTFs and verbatim input permanently. Only the user may remove Markdown sources. Never use `rm` on handoffs.
 
 <!-- rule:HF-11 -->
 ## Test list as pre-acceptance A/B/C

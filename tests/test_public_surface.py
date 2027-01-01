@@ -15,10 +15,14 @@ class PublicSurfaceTests(unittest.TestCase):
     def test_compact_entry_is_shorter_than_full_and_selects_adapters(self):
         compact = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         full = (ROOT / "variants/full/SKILL.md").read_text(encoding="utf-8")
-        # 24.12.2026: von 900 auf 650 gesenkt. Regeln gingen verloren, weil der Einstieg
-        # zu lang war und dieselbe Regel an vielen Stellen stand.
-        self.assertLess(len(compact.split()), 650)
-        self.assertLess(len((ROOT / "SKILL.de.md").read_text(encoding="utf-8").split()), 650)
+        # Keep words, characters and UTF-8 bytes below 60% of the previous entries.
+        for filename, limits in (("SKILL.md", (645, 4521, 4533)),
+                                 ("SKILL.de.md", (637, 5167, 5254)),
+                                 ("variants/full/SKILL.md", (965, 6497, 6505)),
+                                 ("variants/full/SKILL.de.md", (858, 6880, 6984))):
+            entry = (ROOT / filename).read_text(encoding="utf-8")
+            for length, old in zip((len(entry.split()), len(entry), len(entry.encode())), limits):
+                self.assertLess(length * 5, old * 3, filename)
         self.assertGreater(len(full.split()), len(compact.split()))
         self.assertIn("references/codex.md", compact)
         self.assertIn("references/claude-code.md", compact)
@@ -51,16 +55,17 @@ class PublicSurfaceTests(unittest.TestCase):
             self.assertIn("`warm-handoff-de`", introduction)
 
     def test_package_manifests_build_offline_without_historical_helpers(self):
-        forbidden = {"docs/.sol-err", "scripts/codex-limit.sh", "scripts/skills-uebersicht.sh"}
+        forbidden = {"docs/.sol-err", "scripts/codex-limit.sh", "scripts/skills-uebersicht.sh",
+                     "scripts/statusline-kosten.py"}
         safe_scripts = {"scripts/handoff-rtf.sh", "scripts/render_rtf.py", "scripts/handoff_common.py",
                         "scripts/handoff-pruefen.py", "scripts/sammlung-pruefen.sh",
                         "scripts/sammlung_pruefen.py", "scripts/zwischenrufe.sh", "scripts/zwischenrufe-antwort.sh",
                         "scripts/zwischenrufe_editor.py", "scripts/zwischenrufe_archiv.py",
-                        "scripts/statusline-kosten.py", "scripts/mark-image.swift", "scripts/review-video.sh"}
+                        "scripts/mark-image.swift", "scripts/review-video.sh"}
         for package_id, package in MATRIX["packages"].items():
             resources = package["resources"]
             self.assertFalse(forbidden.intersection(resources), package_id)
-            self.assertFalse(any(item.startswith(("docs/", "tests/")) for item in resources), package_id)
+            self.assertFalse(any(item.startswith(("docs/", "tests/", ".qa/")) for item in resources), package_id)
             self.assertFalse(any("history" in item or "historie" in item for item in resources), package_id)
             self.assertEqual({item for item in resources if item.startswith("scripts/")}, safe_scripts)
             with tempfile.TemporaryDirectory(prefix="warm-handoff-package-") as directory:
@@ -109,8 +114,10 @@ class PublicSurfaceTests(unittest.TestCase):
     def test_inbox_loop_stands_first_and_marker_text_lives_in_one_reference(self):
         for name in ("SKILL.md", "SKILL.de.md", "variants/full/SKILL.md", "variants/full-de/SKILL.md"):
             top = (ROOT / name).read_text(encoding="utf-8").split("<!-- rule:WH-01 -->", 1)[0]
-            for command in ("zwischenrufe.sh lesen", "zwischenrufe.sh antworten", "zwischenrufe.sh pruefen"):
-                self.assertIn(command, top, name)
+            positions = [top.index("zwischenrufe.sh " + cmd) for cmd in ("lesen", "antworten", "pruefen")]
+            self.assertEqual(positions, sorted(positions), name)
+            for mark in ("5–10", "Offen von dir", "HF-07", 'date "+%d.%m.%Y-%H:%M"'):
+                self.assertIn(mark, top, name)
         holders = {path.name for path in ROOT.glob("references/*.md")
                    if "Neue Zwischenrufe gelesen" in path.read_text(encoding="utf-8")}
         self.assertEqual(holders, {"handoff-format.md", "handoff-format.de.md"})

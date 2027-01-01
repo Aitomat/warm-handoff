@@ -4,7 +4,7 @@ This is the one shared instruction file for Codex, Claude Code and other agents.
 
 ## Using the skill
 
-Read `SKILL.md` in full; its six turn rules, its sections and the references they name are binding here. Codex loads `references/codex.md` and ticks every box of CDX-05. Rules live in exactly one place, by ID:
+Read `SKILL.md` in full and follow the references for each step. Codex loads `references/codex.md` and ticks every box of CDX-05. Rules live in exactly one place, by ID:
 
 | Topic | Source |
 | --- | --- |

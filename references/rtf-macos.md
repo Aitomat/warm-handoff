@@ -3,14 +3,14 @@
 <!-- rule:RT-01 -->
 ## Safe generation
 
-RTF is an optional editable twin of an agent-authored Markdown handoff. It requires macOS, Python 3, Bash, and `textutil`.
+RTF is the editable twin of an agent-authored Markdown handoff. It requires macOS, Python 3, Bash, and `textutil`.
 
 Generate requested handoff RTFs exclusively through `scripts/handoff-rtf.sh`, run from the repository or installed skill directory with absolute source/output paths. Do not rebuild RTF by hand or invoke `render_rtf.py` directly; use `textutil` only to read and verify.
 
 File name: `<project>/handoff-archiv/_handoff-<PROJECT>-<date>-<id>.md` and `.rtf`; create the folder with `mkdir -p` (HF-04). (Capitals.)
 
 ```sh
-scripts/handoff-rtf.sh /project/docs/handoff.md /project/handoff.rtf --project-root /project
+scripts/handoff-rtf.sh /project/handoff-archiv/_handoff-DEMO-2027-01-01-a.md /project/handoff-archiv/_handoff-DEMO-2027-01-01-a.rtf --project-root /project
 ```
 
 The output path must be new. The renderer refuses existing files and symlinks, writes through a temporary file, verifies plain text and hyperlink fields, and publishes exclusively. Relative links resolve from `--project-root`, otherwise the nearest `.git` marker, otherwise the Markdown directory. Explicit missing Markdown links and local paths fail instead of becoming dead links.
@@ -18,7 +18,7 @@ The output path must be new. The renderer refuses existing files and symlinks, w
 <!-- rule:RT-02 -->
 ## Verbatim input and links
 
-Wrap preserved user text in `<!-- user-original:start -->` and `<!-- user-original:end -->`. Its visible text stays literal. Markdown links, supported document markers, URLs, paths in inline code, and real absolute paths remain link candidates. Slash compounds such as `root-/worker usage` or `token-/cost telemetry` are prose and must not be parsed as root paths.
+Wrap preserved user text in `<!-- user-original:start -->` and `<!-- user-original:end -->`. Its visible text stays literal. Markdown links, supported document markers, URLs, paths in inline code, and real absolute paths remain link candidates. Slash compounds such as `root-/worker usage` or `input-/output files` are prose and must not be parsed as root paths.
 
 Agent text renders `**bold**` as bold; Markdown tables become labeled rows whose cells wrap naturally. User originals, answer fields, and code remain literal.
 
@@ -40,7 +40,7 @@ with `textutil -convert html -stdout FILE.rtf`: the answer class carries an
 18 px font and the gold background, agent text carries no background.
 
 <!-- rule:RT-03b -->
-## Black on gold, 18 pt, for text pasted behind `>>>` (evidence W58-E1, 2026-09-13)
+## Black on gold, 18 pt, for text pasted behind `>>>`
 
 Typing or pasting (Cmd-V) at the end of a gold answer paragraph must stay black
 text on gold at 18 pt. Cocoa honors only character-level shading, so a renderer
@@ -55,12 +55,6 @@ renderer, not permission to use another generation path:
 - `RESET = \plain\f0\cf2` — `\cb0` reads as black rather than "no background",
   so `\plain` is the only clean reset;
 - answer paragraphs are emitted as `RESET + \fs36 + GOLD`; `\fs36` = 18 pt.
-
-Evidence W58-E1: a test file opened in TextEdit via osascript, cursor at end of
-document, `keystroke "Test 123"`, saved — the RTF at the insertion point reads
-`\fs36 \cf0 \cb2 >>> … Test 123`, with `\cb2` the gold
-`\red255\green231\blue153` and `\cf0` auto/black; `textutil -convert txt`
-returns the text in full.
 
 <!-- rule:RT-04 -->
 ## Three evidence scopes
@@ -91,35 +85,11 @@ instead of hunting for it; when a document moves, the line moves with it. Give
 paths in replies in full, from the root, for the same reason.
 
 <!-- rule:RT-06 -->
-## Close and reopen documents you changed
+## Open in the background
 
 Leave handoffs open and read only their saved state. For interjections only `antworten` handles saving, closing and reopening (RT-07). Leave other documents untouched.
 
-### Open into the tab group, not onto the current desktop (user rule, 2026-10-14)
-
-When the user keeps handoffs and interjection files as one tab group on a
-dedicated desktop, a newly opened document must not pop up as a separate window
-on the working desktop. macOS handles this, not the agent:
-
-1. **Once, by the user:** Dock → right-click TextEdit → Options →
-   "Assign To: This Desktop" — on the desktop that holds the tab group.
-2. System Settings → Desktop & Dock → "Prefer tabs when opening documents:
-   Always" (`defaults read -g AppleWindowTabbingMode` → `always`).
-3. **The agent always opens in the background:** `open -g -a TextEdit "<full path>"` —
-   `-g` does not activate TextEdit, the user stays on their desktop, and the
-   document lands as a new tab in the group.
-
-Never `open` without `-g` and never send `activate` to TextEdit — both bring the
-window forward or switch desktops.
-
-### Keep windows after a restart (user rule, 2026-12-01)
-
-After a reboot TextEdit only brings back the open handoffs and interjection files
-if macOS is told to keep windows. **Once, by the user:** System Settings →
-Desktop & Dock → section "Windows" → switch **"Close windows when quitting an
-app" off**. Without it everything is closed after a restart and the tab group
-has to be rebuilt by hand. Leave "Ask to keep changes when closing documents" off
-too, as in the same section.
+When authorized to open a document, use `open -g -a TextEdit "<absolute path>"` to keep the current app in front. macOS settings determine tab placement and window restoration after a restart. Change these settings only on request.
 
 <!-- rule:RT-07 -->
 ## One editable interjections RTF

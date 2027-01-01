@@ -12,8 +12,8 @@
 
 - Erzeuge jedes RTF-Handoff mit `scripts/handoff-rtf.sh` aus dem Skill-Verzeichnis gemäß [RTF-Sicherheit](../references/rtf-macos.de.md); ersetze dies nie durch direkte Erzeugung mit `textutil`.
 
-- Eine beschreibbare Zwischenrufe-RTF pro Welle, neueste Einträge oben. Bei jeder Nachricht und jedem Aufwachen `scripts/zwischenrufe.sh lesen DATEI`, danach `antworten DATEI ANTWORT.md`; der Zug endet mit `pruefen` Exit 0. Marken und Antworten nie von Hand einfügen (HF-07 in [Handoff-Format](../references/handoff-format.de.md)).
-- Neue Wünsche bündeln: ab 3–5 kleinen Punkten ein Agent zusammen; gegen Wellenende in die Sammeldatei `[Pfad]`; sofort nur bei Arbeitsstopp, drohendem Datenverlust oder „sofort“ (WV-13 in [Wellen-Ausführung](../references/wave-execution.de.md)).
+- Eine beschreibbare RTF, Neuestes oben. Beim regulären Aufwachen lesen, Aufträge starten und Antworten nach HF-07 im [Handoff-Format](../references/handoff-format.de.md) sammeln.
+- Unabhängig vom Antwortzeitpunkt Umfangreiches vergeben und Kleines bündeln. Späte Wünsche in `[Pfad]` nach WV-13 der [Wellen-Ausführung](../references/wave-execution.de.md) sammeln.
 
 <!-- rule:AG-02 -->
 ## Umfang und Besitz
@@ -33,8 +33,9 @@
 - Wächtermodus: `[aktiv / inaktiv]`.
 - Wenn aktiv, laufen substanzielle Recherche, Analyse, Umsetzung, QA, Sichtprüfung, Berichte und Handoff-Erstellung über Wächter und Arbeiter.
 - Die Hauptsession übernimmt knappe Koordination, notwendige Entscheidungen und gebündelte Abnahme ohne doppelte Detailarbeit.
-- Nutze kurze eigenständige Briefe, automatische Fertigmeldung und keine Statusfrage vor 25 Minuten außer bei Blockade.
-- Beachte tatsächliche Hostplätze; stelle Arbeit an oder verkleinere sie bei fehlender Kapazität.
+- Nutze kurze eigenständige Briefe, automatische Fertigmeldung und Statusfragen nur bei Bedarf.
+- Prüfe freie Plätze. Bei Platzmangel Arbeit einreihen oder verkleinern.
+- Prüfe Verfügbarkeit, Einstellungen und Projektausschlüsse vor der Vergabe (MR-04).
 
 <!-- rule:AG-04 -->
 ## Belege und Abschluss

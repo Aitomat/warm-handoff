@@ -1,11 +1,8 @@
 # Handoff-Format
 
 <!-- rule:HF-01 -->
-## Neue Revision, klarer Eingang
-
-Jede Übergabe ist eine neue datierte Datei; eine beantwortete Quelle bleibt unverändert. Nur der gespeicherte Stand gilt. Ungespeichertes als Lücke benennen und um Speichern bitten.
-
-Es gibt genau einen aktiven Eingang: bis zum Wellenstart den Sammlungsfuß des Handoffs, danach die Zwischenrufe-Datei. Der andere Ort verweist nur darauf.
+## Ein Eingang
+Neue datierte Revision anlegen, Beantwortetes bewahren. Ungesichertes als Lücke nennen und um Speichern bitten. Bis Wellenstart gilt nur der Handoff-Fuß, danach nur die RTF aus HF-07. Der andere Ort verweist darauf.
 
 <!-- rule:HF-02 -->
 ## Inhalt der Kernabschnitte
@@ -22,16 +19,15 @@ Es gibt genau einen aktiven Eingang: bis zum Wellenstart den Sammlungsfuß des H
 Wörtliche Blöcke stehen zwischen `<!-- user-original:start -->` und `<!-- user-original:end -->`, mit unveränderter Rechtschreibung und Reihenfolge. Antworten, Entscheidungen und Zusammenfassungen stehen außerhalb.
 
 <!-- rule:HF-04 -->
-## Erledigt braucht Belege; Ablage im Archiv
+## Beleg und Ablage
+Dateien, Commits, Status oder Tests selbst prüfen (EV-03). Ausstehende Handprüfungen konkret nennen.
 
-Erledigt ist, was Artefakt, Commit, Status oder Test belegt. „Gestartet“, „Datei vorhanden“ und Agentenmeldungen genügen nicht. Offene manuelle Prüfungen mit genauem Schritt nennen.
-
-Markdown und RTF entstehen von Anfang an in `<projekt>/handoff-archiv/` und bleiben dort, damit verlinkte Pfade halten. Liegt ein älteres beantwortetes Handoff noch woanders, nach Übernahme der Antworten mit `mv` dorthin. Die Zwischenrufe-Datei liegt im Projektstamm; der Nutzer räumt sie selbst weg.
+Markdown und RTF direkt in `<projekt>/handoff-archiv/` anlegen, damit Links halten. Ältere Dateien nach Übernahme der Antworten nur mit Freigabe und bei freiem Ziel dorthin verschieben. Den Eingang im Projektstamm räumt der Nutzer selbst weg.
 
 <!-- rule:HF-05 -->
 ## Vorgänger vollständig lesen
 
-Vor dem Schreiben den Vorgänger von der ersten bis zur letzten Zeile lesen, große Dateien in Blöcken. Kürzen, Filtern oder nur nach `>>>Userantwort:` suchen lässt ganze Abschnitte verschwinden. Nicht auf weitere Agentenmeldungen warten: sie kommen unter „Laufend und offen“.
+Lies zuerst diese Referenz ganz, danach den gespeicherten Vorgänger vollständig (macOS `textutil -convert txt -stdout DATEI.rtf`). Dokumentiere bei langen Dateien Pfad und lückenlose Zeilenbereiche bis zum Ende. Filter und Vorschauen verlieren Wünsche. Gleiche jeden Abschnitt inhaltlich ab. Ausstehende Meldungen kommen ohne Warten unter „Laufend und offen“.
 
 <!-- rule:HF-06 -->
 ## Verbindliche Abschnittsfolge
@@ -54,56 +50,37 @@ Vor dem Schreiben den Vorgänger von der ersten bis zur letzten Zeile lesen, gro
 16. Logbuch
 17. `SAMMLUNG FÜR DAS NÄCHSTE HANDOFF`
 
-Das Handoff ist fertig, wenn alle 17 vorhanden sind; vor dem Rendern gegen die Datei prüfen.
+Setze für die Teile 2–17 Überschriften der zweiten Ebene, damit HF-09 die Reihenfolge prüfen kann.
 
 <!-- rule:HF-07 -->
 ## Zwischenrufe-Datei
 
-Pro Welle genau eine beschreibbare RTF im Projektstamm. Der Nutzer liest und schreibt in derselben Datei. Das Skript `scripts/zwischenrufe.sh` setzt Marken und Antworten. Direkt unter Pfad, Stand und Titel stehen `AB HIER NEUE ZWISCHENRUFE` und ein leeres goldenes `>>> `. Nach jeder Antwort erscheint dort ein frisches Feld.
+Zum Wellenstart `scripts/zwischenrufe.sh neu <Projektstamm>/_zwischenrufe-<PROJEKT>-<datum>-<welle>.rtf "Titel"` aufrufen (Projekt in Großbuchstaben). Für Hooks `ZWISCHENRUFE_DATEI` auf diesen Pfad setzen. Eine beschreibbare RTF, Neuestes oben. Nur das Skript setzt Marken und Antworten. Es erneuert unter Pfad, Stand und Titel die Marke `AB HIER NEUE ZWISCHENRUFE` und das leere goldene `>>> `.
 
-| Zeitpunkt | Befehl | Wirkung |
-| --- | --- | --- |
-| Wellenstart | `neu DATEI.rtf "Titel"` | Datei anlegen und im Hintergrund öffnen |
-| Jede Nachricht, jedes Aufwachen | `lesen DATEI.rtf` | Eingaben überall mit einer Zeile Umgebung zeigen, Stand merken, auf geändertes Handoff hinweisen |
-| Vorschau | `zeigen DATEI.rtf` | Wie lesen, ohne den Stand zu merken |
-| Nach dem Bearbeiten | `antworten DATEI.rtf ANTWORT.md` | Stand sichern und prüfen, Änderungen an Ort und Stelle übernehmen, oben antworten und wieder öffnen (RT-07) |
-| Vor Zugende | `pruefen DATEI.rtf` | Erst bei Exit 0 ist alles gelesen und beantwortet und das Feld bereit |
+1. Bei jeder Nachricht, Agentenmeldung oder geplanten Weckzeit vor dem Handeln `lesen DATEI.rtf` aufrufen. Es merkt sich gespeicherte Änderungen an jeder Stelle und meldet geänderte Handoffs. `zeigen` dient nur der Vorschau. Keine Überwachung, Abfrageschleifen oder Speicher-Hooks. Jeden Punkt auch bei erneutem Lesen nur einmal zählen. Arbeit nach WV-13 starten, ohne auf das Antwortbündel zu warten.
+2. Chatfragen sofort im Chat beantworten und im nächsten Bündel festhalten. Dringendes sofort behandeln. Sonst bei 5–10 Punkten, Themenwechsel oder Abschluss antworten. Keine Leerquittungen. Vor `antworten DATEI.rtf ANTWORT.md` neu lesen. Es sichert und schließt nur diese Datei, zitiert das Original, antwortet über dem bisherigen Verlauf und öffnet sie wieder (RT-07).
+3. Nach Antworten und vor Abschluss `pruefen DATEI.rtf` aufrufen. Exit 0 bestätigt ein bereites Feld. Beim Sammeln bedeutet 5 gelesen und offen. Neue Eingaben (4) beim nächsten regulären Lesen berücksichtigen, zum Abschluss gleich neu lesen. Bei 6 Marke oder Feld prüfen. Zum Abschluss Reste beantworten und 0 verlangen.
 
-„Offen von dir“ direkt unter dem Eingabefeld enthält alles, was der Nutzer noch tun, testen oder entscheiden muss, auch jeden im Chat genannten offenen Punkt. Beschreibe jeweils, was ansteht, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann. Die Liste muss Stunden später ohne Chat verständlich sein. Darunter folgen die Zwischenrufe im Wortlaut, neueste zuerst, jeweils mit ihrer Antwort. Ein Handoff ist erst bei Sitzungswechsel oder Wellenende nötig.
+**Offene Punkte.** Neue Fragen unten in der Antwort mit Zusammenhang stellen. Erst nach der nächsten Nutzereingabe, auch auf einem anderen Kanal, gespeicherte Felder, Verlauf, Handoff und Chat abgleichen. Wecker, erneutes Lesen und Agentenmeldungen zählen nicht. Im nächsten Bündel kommen nur unbeantwortete Fragen und ausstehende Nutzeraufgaben, Tests und Entscheidungen unter „Offen von dir“. Prüfe Inhalt und Zeitpunkt. Übernimm offene Fragen auch ohne weitere Eingabe ins Handoff. Das Skript erkennt eine identische neue Fragezeile mit `?` am Ende in beiden Bereichen. Nenne jeweils was, warum, wo (klickbarer Link oder genauer Menüweg) und seit wann.
 
-`antworten DATEI.rtf ANTWORT.md --offen OFFEN.md` aktualisiert die Liste. Eine Zeile beginnt einen Punkt, mindestens zwei Leerzeichen rücken Folgezeilen ein. `## ` beginnt eine Zwischenüberschrift. Ohne `--offen` bleiben offene Punkte erhalten. Erst `lesen`, dann antworten. Ausgefüllte Felder wandern samt ganzem Punkt ins Zitat, leere Gruppen entfallen.
+- `--offen OFFEN.md` ersetzt die Liste. Ein Punkt je Zeile, Folgezeilen mindestens zwei Leerzeichen einrücken, `## ` für Gruppen. Ohne Option bleiben offene Punkte erhalten. Ausgefüllte Felder wandern samt Punkt ins Zitat. Leere Gruppen entfallen.
+- Chatantworten mit `--erledigt "eindeutiger Markdown-Anfang"` je Punkt schließen. Zum Umformulieren zusätzlich den Ersatz eintragen. Fehlende offene Punkte (auch bei leerer Liste) oder erneut eingereichte erledigte Erstzeilen stoppen das Speichern mit Exit 3. Verschiedenen Anliegen verschiedene Erstzeilen geben.
 
-Fehlt eine bisher unbeantwortete erste Zeile, stoppt das Skript vor dem Speichern mit Exit 3. Zum Entfernen `--erledigt "eindeutiger Anfang der ersten Markdown-Zeile"` je Punkt angeben, zum Umformulieren zusätzlich den neuen Punkt in `--offen` eintragen. Das gilt auch beim Leeren der Liste.
+**Tagebuch.** „Bisher in dieser Welle“ beginnt leer am Ende (Englisch mit `--lang en` nach dem Titel bei `neu`). Mit `--tagebuch NOTIZEN.md` beim Antworten pflegen oder bei gesichertem, abgearbeitetem Eingang separat mit `tagebuch DATEI.rtf NOTIZEN.md`. Je Thema eine Zeile wie `suche | läuft | Suche | Test offen`. Status ist `läuft`, `erledigt` oder `entschieden`. Gleicher Schlüssel aktualisiert den Eintrag mit Uhrzeit ganz oben. Gelöschte Schlüssel bleiben diese Welle in `format.json` gesperrt. Anmerkungen als Zwischenrufe behandeln.
 
-Jede neue RTF beginnt mit einem leeren Abschnitt „Bisher in dieser Welle“ ganz unten. Für Englisch bei `neu` nach dem Titel `--lang en` angeben. Mit `antworten DATEI.rtf ANTWORT.md --tagebuch NOTIZEN.md` oder separat mit `tagebuch DATEI.rtf NOTIZEN.md` aktualisieren.
+**Lesefassung und Archiv.** Die aktive RTF ist zugleich die Lesefassung. `kompakt DATEI.rtf [--behalte N]` läuft automatisch nach jeder Antwort. Kopf, Eingabe, offene Liste, Tagebuch und die letzten drei Antworten samt Originalen bleiben. Antworten ohne Nutzertext zählen mit. Älteres wandert samt beschädigten oder ungepaarten Texten wörtlich in gleicher Reihenfolge oben ins `zwischenrufe-archiv/DATEI-archiv.rtf`. Null archiviert den ganzen Verlauf.
 
-Je Zeile etwa `suche | läuft | Suche | Test offen`. Status ist `läuft`, `erledigt` oder `entschieden`. Derselbe Schlüssel ersetzt den Eintrag und setzt ihn mit aktueller Uhrzeit nach oben. Gelöschte Schlüssel bleiben in `format.json` für die Welle gesperrt. Anmerkungen als Zwischenrufe lesen und beantworten. Ungesicherte oder offene Eingaben blockieren den Einzelbefehl `tagebuch`. Beide Archivbefehle lassen das Tagebuch stehen.
+`kuerzen DATEI.rtf [--behalte N] [--sofort]` verschiebt nur vollständige Paare. Beide sichern den Eingang und prüfen das Archiv vor dem Ersetzen durch Rücklesen. Beide beachten `WARM_HANDOFF_ARCHIVE_MINUTES` (Vorgabe 0, bei `kuerzen` mit `--sofort` überspringen). Ungesicherte oder offene Eingaben stoppen das Kürzen (3).
 
-`kompakt DATEI.rtf [--behalte N]` läuft nach jeder RTF-Antwort. Es bewahrt Kopf, Eingabefeld, „Offen von dir“ und die jüngsten N Antworten (Vorgabe 3) samt Nutzertext. Antworten ohne Nutzertext zählen mit. Alles darunter wandert wörtlich und in gleicher Reihenfolge oben ins Archiv `zwischenrufe-archiv/DATEI-archiv.rtf`, auch beschädigte Trennlinien und ungepaarter Text. `--behalte 0` archiviert den ganzen Verlauf.
+Bei Exit 3 Ursache klären (Editor, Anhang, Liste oder neue Eingabe), neu lesen, ergänzen und erneut versuchen. Scheitert das Kürzen nach dem Schreiben, vor dem Wiederholen die gespeicherte Antwort prüfen, damit sie nur einmal erscheint.
 
-`kuerzen DATEI.rtf [--behalte N] [--sofort]` verschiebt nur vollständige Paare. Beide Befehle beachten `WARM_HANDOFF_ARCHIVE_MINUTES` (Vorgabe 0, `--sofort` überspringt die Frist), sichern den Eingang und lesen das Archiv vor dem Ersetzen zur Prüfung zurück. Ungesicherte, ungelesene oder unbeantwortete Eingaben stoppen das Kürzen (Exit 3).
-
-Bei Exit 3 gibt es keine neue Antwort. Editorzustand oder Anhänge klären, neu lesen, Antwort ergänzen und erneut versuchen. Exit 4 bedeutet ungelesen, 5 gelesen und unbeantwortet, 6 fehlende Marke.
-
-Laufende `.md` behalten den bisherigen Ablauf mit angehängter Antwort, `Neue Zwischenrufe gelesen: ja/nein` und Endmarke. Zur Umstellung zuerst speichern, dann `umstellen ALT.md NEU.rtf [TITEL]`. Die alte Datei bleibt unberührt. Die RTF enthält die bisherigen Blöcke im Wortlaut, neueste zuerst. Nur dort weiterarbeiten.
-
-- Kurzes sofort beantworten, den Rest nach WV-13 einordnen und das in der Antwort sagen.
-- Speichern ist keine Anfrage: keine Dateiwächter, keine Speicher-Hooks. Gelesen wird bei jedem ohnehin stattfindenden Aufwachen.
+Gespeichertes altes Markdown (`Neue Zwischenrufe gelesen: ja/nein`) einmal mit `umstellen ALT.md NEU.rtf [TITEL]` übernehmen. Original bewahren. Existiert das Ziel, beide Originale erhalten und prüfen, ob alles übernommen wurde. Bei Lücken eine neue Revision anlegen. Nur in der geprüften RTF fortfahren.
 
 <!-- rule:HF-08 -->
-## Nur neue Eingaben wörtlich
+## Nur neue Eingaben
+Neuen Fuß-, Zwischenruf- und Chattext wörtlich übernehmen. Chat und Zwischenrufe samt Archiv getrennt vom Fuß nach HF-09 prüfen. Antworten aus Vorgängerfeldern nur unter „Was ich daraus gemacht habe“ zuordnen, je eine Zeile wie `F2 → gekürzt (Quelle: Dateiname, F2)`.
 
-Die Sammlung enthält wörtlich, was der Nutzer seit dem Vorgänger neu eingegeben hat: dessen Sammlungsfuß, die Zwischenrufe-Datei und die Chatnachrichten der Welle. Antworten aus den Antwortfeldern des Vorgängers erscheinen nur unter „Was ich daraus gemacht habe“, eine Zeile je Punkt:
-
-`F2 → Skill gekürzt (Quelle: _handoff-<projekt>-<datum>-CL, F2)`
-
-Ältere Originale ersetzt eine Zeile: `Ältere Originale: <absoluter Pfad des Vorgängers>, Abschnitt „<Name>“`. Drei Bedingungen halten das verlustfrei:
-
-1. Jeder noch offene ältere Wunsch steht mit Quelle und Uhrzeit unter „Laufend und offen“.
-2. Der Vorgänger wird trotzdem vollständig gelesen (HF-05).
-3. Ist der Vorgänger nicht auffindbar, werden seine Originale noch einmal wörtlich übernommen.
-
-`scripts/sammlung-pruefen.sh` prüft das gegen den direkten Vorgänger.
+Nach HF-05 genügt `Ältere Originale: <absoluter Vorgängerpfad>, Abschnitt „<Name>“`. Ältere offene Wünsche mit Zeit und Quelle unter „Laufend und offen“ führen. Fehlt der Vorgänger, seine Originale erneut wörtlich übernehmen.
 
 <!-- rule:HF-09 -->
 ## Kennung, Kopf und Nachträge
@@ -112,14 +89,11 @@ Kopf: Zeile 1 der eigene absolute Pfad, Zeile 2 `Stand:` aus `date`, dann als ei
 
 - Die Kennung ist in Dateiname, Titel, Kopierzeile und Bearbeitungshinweis dieselbe. Beim Kopieren einer Revision jeden Selbstverweis ersetzen.
 - Nachträge kommen ins Markdown und werden eine neue Revision. Das RTF nie direkt ändern.
-- Vor und nach dem Rendern `scripts/handoff-pruefen.py <handoff.md>` ausführen, dazu `scripts/sammlung-pruefen.sh` mit dem beantworteten Vorgänger als gespeichertem RTF.
-
-**Stempel:** Die erste Antwort auf jede neue Nutzernachricht, auch auf einen Zwischenruf, beginnt mit `Name, TT.MM.JJJJ-HH:MM` aus `date`; Zwischenmeldungen derselben Kette tragen keinen. Der Nutzer zählt daran seine Anfragen.
+- Vor dem Rendern `scripts/handoff-pruefen.py NEU.md` und `scripts/sammlung-pruefen.sh NEU.md VORHER.rtf` ausführen. Den gespeicherten Vorgänger ausdrücklich angeben, damit die Prüfung bei fehlendem Markdown-Zwilling greift. Nach dem Rendern den ersten Befehl mit `--rtf NEU.rtf` wiederholen und `scripts/sammlung-pruefen.sh NEU.rtf VORHER.rtf` ausführen. Auch die Ausgabe auf alle 17 Teile prüfen.
 
 <!-- rule:HF-10 -->
 ## Archiv
-
-RTF-Handoffs bleiben dauerhaft im Archiv. Markdown-Quellen darf der Nutzer löschen; der Agent löscht kein Handoff. Die wörtliche Sammlung bleibt neben der Deutung bestehen.
+RTFs und Originale dauerhaft bewahren. Nur der Nutzer darf Markdown-Quellen entfernen. Nie `rm` für Handoffs verwenden.
 
 <!-- rule:HF-11 -->
 ## Testliste als Vorab-Abnahme A/B/C

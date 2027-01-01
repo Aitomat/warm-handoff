@@ -53,16 +53,13 @@ class SurfaceTests(unittest.TestCase):
             self.assertIsNone(re.search(r"/Users/|/home/", path.read_text(encoding="utf-8")), path)
 
 
-@unittest.skipUnless(sys.platform == "darwin" and shutil.which("swiftc"), "needs macOS and swiftc")
+@unittest.skipUnless(sys.platform == "darwin" and shutil.which("swift"), "needs macOS and swift")
 class RenderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory(prefix="visual-review-")
         cls.addClassCleanup(cls.temporary.cleanup)
         cls.root = Path(cls.temporary.name)
-        cls.tool = cls.root / "mark-image"
-        built = run("swiftc", MARK, "-o", cls.tool)
-        assert built.returncode == 0, built.stderr
 
     def write_list(self, name, **changes):
         item = {"file": "window-button-cut-off.png", "text": "button", "boxes": [[530, 205, 110, 54]], "output": "01.png"}
@@ -85,7 +82,7 @@ class RenderTests(unittest.TestCase):
         }
         for name, changes in cases.items():
             with self.subTest(name):
-                result = run(self.tool, self.write_list(name, **changes))
+                result = run("swift", MARK, self.write_list(name, **changes))
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("Error:", result.stderr)
                 self.assertFalse((self.root / name).exists())
@@ -97,13 +94,13 @@ class RenderTests(unittest.TestCase):
         shutil.copy2(EXAMPLE / "source/window-button-cut-off.png", original)
         before = original.read_bytes()
         path = self.write_list("same", source=str(folder), output=str(folder), item={"file": "a.png", "output": "a.png"})
-        self.assertEqual(run(self.tool, path).returncode, 1)
+        self.assertEqual(run("swift", MARK, path).returncode, 1)
         self.assertEqual(original.read_bytes(), before)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "needs ffmpeg")
     def test_chosen_color_appears(self):
         path = self.write_list("green", color="#00FF00", prefix="", font="Helvetica")
-        self.assertEqual(run(self.tool, path).returncode, 0)
+        self.assertEqual(run("swift", MARK, path).returncode, 0)
         raw = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", str(self.root / "green/01.png"),
                               "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
         pixels = [raw[i:i + 3] for i in range(0, len(raw), 3)]
